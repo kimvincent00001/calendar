@@ -468,6 +468,24 @@ main.view-calendar{display:block}
 .view-head.view-head-end{justify-content:flex-end}
 .cl-item b{font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cl-item.cl-total{color:var(--ink)}
+
+/* ===== 手機版月曆放大＋左右掃轉月 ===== */
+.cal-card{touch-action:pan-y;overflow:hidden}
+@media (max-width:560px){
+  .app{padding:14px 6px 56px}
+  .cal-card{padding:12px 4px 12px}
+  .cal-head{gap:8px;margin-bottom:10px;padding:0 4px}
+  .cal-title{font-size:26px;letter-spacing:0}
+  .week-row{font-size:13px;letter-spacing:.06em;text-indent:.06em;padding-bottom:8px}
+  .grid{border-top:1.5px solid var(--line);border-left:1.5px solid var(--line)}
+  .cell{min-height:108px;padding:5px 2px 6px;gap:4px;border-right:1.5px solid var(--line);border-bottom:1.5px solid var(--line)}
+  .cell-top{height:28px;padding-left:0;justify-content:center}
+  .num{width:28px;height:28px;font-size:15px;font-weight:900}
+  .chips{gap:3px;align-items:stretch}
+  .chip{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;font-size:12px;font-weight:800;line-height:1.28;padding:3px 2px;border-radius:5px;white-space:normal;overflow:hidden;text-overflow:clip;word-break:normal;overflow-wrap:anywhere;text-align:center;letter-spacing:0}
+  .chip.done{text-decoration:line-through}
+  .more{font-size:11px;padding-left:0;text-align:center}
+}
 </style>
 </head>
 <body>
@@ -1520,6 +1538,11 @@ function closeDay(){
   document.body.classList.remove('drawer-open');
   setTimeout(function(){ if(!ui.dayOpen) render(); },300);
 }
+function changeMonth(dir){
+  ui.dayOpen=false; drawerWasOpen=false; ui.addOpen=false; ui.editingId=null;
+  setMonth(ui.y,ui.m+dir);
+  render();
+}
 function getPicker(which){
   if(which==='dup') return ui.dup;
   if(which==='builder') return ui.roster.builder.picker;
@@ -1918,6 +1941,45 @@ document.addEventListener('input',e=>{
     ui.roster.builder.breakMin=t.value;
   }
 });
+
+/* ---- 月曆：左右掃（手指拖）轉上／下一個月；撳日子照舊打開當日日程 ---- */
+let swipeTrack=null, justSwipedAt=0;
+document.addEventListener('pointerdown',e=>{
+  swipeTrack=null;
+  if(ui.view!=='calendar'||ui.dayOpen) return;
+  if(e.pointerType==='mouse'&&e.button!==0) return;
+  if(e.isPrimary===false) return;
+  const t=e.target;
+  if(t&&t.closest&&t.closest('input,textarea,select,#modal-root')) return;
+  swipeTrack={x:e.clientX,y:e.clientY,t:Date.now(),axis:null,id:e.pointerId};
+},true);
+document.addEventListener('pointermove',e=>{
+  if(!swipeTrack||e.pointerId!==swipeTrack.id) return;
+  const dx=e.clientX-swipeTrack.x, dy=e.clientY-swipeTrack.y;
+  if(!swipeTrack.axis){
+    if(Math.abs(dx)>12||Math.abs(dy)>12) swipeTrack.axis=Math.abs(dx)>Math.abs(dy)?'x':'y';
+  }
+  if(swipeTrack.axis==='y') swipeTrack=null;
+},true);
+document.addEventListener('pointerup',e=>{
+  if(!swipeTrack||e.pointerId!==swipeTrack.id) return;
+  const s=swipeTrack; swipeTrack=null;
+  if(s.axis!=='x') return;
+  const dx=e.clientX-s.x, dy=e.clientY-s.y;
+  if(Math.abs(dx)<48||Math.abs(dx)<Math.abs(dy)*1.2) return;
+  if(Date.now()-s.t>900) return;
+  justSwipedAt=Date.now();
+  changeMonth(dx<0?1:-1);
+},true);
+document.addEventListener('pointercancel',e=>{
+  if(swipeTrack&&e.pointerId===swipeTrack.id) swipeTrack=null;
+},true);
+document.addEventListener('click',e=>{
+  if(justSwipedAt&&Date.now()-justSwipedAt<450){
+    justSwipedAt=0;
+    e.stopPropagation(); e.stopImmediatePropagation(); e.preventDefault();
+  }
+},true);
 
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape') return;
