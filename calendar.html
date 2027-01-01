@@ -1,0 +1,1944 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>月曆</title>
+<meta name="theme-color" content="#fbfaf6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="月曆">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f1eee7;
+  --paper:#fbfaf6;
+  --paper-2:#f5f2ea;
+  --line:#dcd7ca;
+  --line-soft:#eae6dc;
+  --ink:#3c3933;
+  --ink-2:#6e695f;
+  --ink-3:#9b9589;
+  --clay:#b16a52;
+  --radius:6px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--bg);color:var(--ink);
+  font-family:"Noto Sans TC","Noto Sans HK","PingFang HK","Microsoft JhengHei","Segoe UI",system-ui,sans-serif;
+  font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit}
+.app{max-width:1160px;margin:0 auto;padding:30px 26px 64px}
+
+/* ---------- header ---------- */
+header{display:flex;align-items:flex-end;gap:38px;margin-bottom:22px}
+.brand{font-size:19px;letter-spacing:.34em;font-weight:500;padding:0 0 4px 2px}
+.tabs{display:flex;gap:28px}
+.tab{background:none;border:none;border-bottom:1.5px solid transparent;padding:5px 0;color:var(--ink-3);letter-spacing:.2em;font-size:13px;cursor:pointer;transition:color .15s,border-color .15s}
+.tab:hover{color:var(--ink-2)}
+.tab.active{color:var(--ink);border-bottom-color:var(--ink)}
+.backup-link{margin-left:auto;background:none;border:none;border-bottom:1.5px solid transparent;padding:5px 0;color:var(--ink-3);letter-spacing:.2em;font-size:12.5px;cursor:pointer;transition:color .15s}
+.backup-link:hover{color:var(--ink)}
+
+main.view-calendar{display:grid;grid-template-columns:minmax(0,1fr) 332px;gap:22px;align-items:start}
+main.view-single{display:block;max-width:840px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+
+/* ---------- calendar ---------- */
+.cal-head{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.cal-title{font-size:21px;font-weight:500;letter-spacing:.08em}
+.cal-nav{display:flex;align-items:center;gap:8px;margin-left:auto}
+.period{font-size:12.5px;color:var(--ink-2);letter-spacing:.1em;margin-right:4px}
+.nav-btn{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink-2);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;line-height:1;padding:0;transition:background .15s,border-color .15s,color .15s}
+.nav-btn:hover{border-color:var(--ink-3);color:var(--ink);background:var(--paper-2)}
+.btn-today{height:30px;padding:0 13px;border-radius:15px;border:1px solid var(--line);background:transparent;color:var(--ink-2);font-size:12px;letter-spacing:.14em;text-indent:.14em;cursor:pointer;transition:border-color .15s,color .15s}
+.btn-today:hover{border-color:var(--ink-3);color:var(--ink)}
+.week-row{display:grid;grid-template-columns:repeat(7,1fr);padding:0 0 8px;text-align:center;font-size:11px;letter-spacing:.3em;text-indent:.3em;color:var(--ink-3)}
+.week-row .sun{color:#b78b7d}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.cell{min-height:112px;min-width:0;background:var(--paper);border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 5px 5px;display:flex;flex-direction:column;gap:3px;cursor:pointer;transition:background .12s;text-align:left}
+.cell:hover{background:#f2eee4}
+.cell.out{background:var(--paper-2);cursor:default}
+.cell.out .num{color:#bdb7aa}
+.cell.sel{background:#ece6d8}
+.cell.sel:hover{background:#e8e1d1}
+.cell-top{display:flex;align-items:center;height:24px;padding-left:1px}
+.num{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:12.5px;border-radius:50%;letter-spacing:0;font-variant-numeric:tabular-nums}
+.cell.today .num{box-shadow:inset 0 0 0 1px var(--clay);color:var(--clay)}
+.cell.sel .num{background:var(--ink);color:var(--paper);box-shadow:none}
+.chips{display:flex;flex-direction:column;gap:2px;min-width:0}
+.chip{font-size:10.5px;line-height:1.55;padding:1px 5px 1px 4px;border-left:3px solid var(--c,#888);background:var(--t,rgba(0,0,0,.05));border-radius:0 2px 2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#4c483f}
+.chip.shift{font-weight:500}
+.more{font-size:10px;color:var(--ink-3);padding-left:4px;letter-spacing:.04em}
+
+/* ---------- day panel ---------- */
+.day-panel{position:sticky;top:20px;max-height:calc(100vh - 40px);overflow:auto}
+.dp-head{display:flex;align-items:center;gap:10px;margin-bottom:2px}
+.dp-date{font-size:19px;font-weight:500;letter-spacing:.06em}
+.dp-sub{font-size:11.5px;color:var(--ink-3);letter-spacing:.1em;margin-bottom:6px}
+.tag-today{font-size:10px;color:var(--clay);border:1px solid rgba(177,106,82,.5);border-radius:10px;padding:0 7px 0 8px;letter-spacing:.12em}
+.entries{display:flex;flex-direction:column}
+.entry{display:flex;gap:9px;padding:9px 0;border-bottom:1px solid var(--line-soft)}
+.entry-bar{width:3px;border-radius:2px;flex:none;align-self:stretch;margin-top:2px}
+.entry-body{flex:1;min-width:0}
+.entry-title{font-size:13.5px;font-weight:500;overflow-wrap:anywhere;line-height:1.45}
+.entry-meta{font-size:11px;color:var(--ink-3);letter-spacing:.03em;margin-top:1px}
+.entry-actions{display:flex;gap:12px;margin-top:4px}
+.link-btn{background:none;border:none;padding:0;font-size:11px;color:var(--ink-3);letter-spacing:.08em;cursor:pointer;transition:color .12s}
+.link-btn:hover{color:var(--ink)}
+.link-btn.danger:hover{color:var(--clay)}
+.empty{font-size:12px;color:var(--ink-3);padding:10px 0 6px;letter-spacing:.04em}
+
+/* ---------- form ---------- */
+.section-title{font-size:11px;letter-spacing:.26em;color:var(--ink-3);margin:18px 0 10px}
+.entry-form{display:flex;flex-direction:column;gap:10px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.lbl{font-size:11px;color:var(--ink-3);letter-spacing:.12em}
+.inp{width:100%;min-width:0;background:#fffefa;border:1px solid var(--line);border-radius:4px;padding:7px 9px;font:inherit;font-size:13px;color:var(--ink);outline:none;transition:border-color .15s}
+.inp:focus{border-color:var(--ink-2)}
+.inp::placeholder{color:#bdb6a8}
+select.inp{appearance:none;-webkit-appearance:none;padding-right:28px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239b9589' stroke-width='1.2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+.row2{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.swatches{display:flex;gap:7px;padding-bottom:7px}
+.swatches-inline{padding-bottom:0}
+.swatch{position:relative;display:inline-flex;cursor:pointer}
+.swatch input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.swatch span{width:18px;height:18px;border-radius:50%;display:block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.07);transition:box-shadow .12s}
+.swatch input:checked + span{box-shadow:0 0 0 2px var(--paper),0 0 0 3.5px var(--ink-2)}
+.swatch input:focus-visible + span{box-shadow:0 0 0 2px var(--paper),0 0 0 3.5px var(--ink-3)}
+.hint{font-size:11px;color:var(--ink-3);line-height:1.75;margin:0;letter-spacing:.02em}
+.form-actions{display:flex;gap:8px;margin-top:2px}
+.btn{background:var(--ink);color:var(--paper);border:1px solid var(--ink);border-radius:4px;padding:8px 18px;font-size:12.5px;letter-spacing:.2em;text-indent:.2em;cursor:pointer;transition:background .15s;white-space:nowrap}
+.btn:hover{background:#2c2a25}
+.btn.ghost{background:transparent;color:var(--ink-2);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--ink-3);color:var(--ink)}
+.btn:disabled{opacity:.35;cursor:default}
+.form-msg{font-size:11.5px;color:var(--clay);letter-spacing:.02em}
+.form-msg:empty{display:none}
+
+/* ---------- roster / income views ---------- */
+.view-head{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.view-title{font-size:21px;font-weight:500;letter-spacing:.08em}
+.view-desc{font-size:12.5px;color:var(--ink-2);line-height:1.9;margin:0 0 14px;letter-spacing:.02em}
+.view-desc b{font-weight:500;color:var(--ink)}
+.view-desc code{font-family:inherit;background:#efeae0;border-radius:3px;padding:0 4px;font-size:11.5px;color:var(--ink-2)}
+.roster-text{resize:vertical;min-height:150px;line-height:1.9;font-size:13px}
+.roster-fields{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:10px;margin-top:12px}
+.roster-hint{margin-top:8px}
+.roster-opts{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-top:12px}
+.opt-group{display:flex;align-items:center;gap:10px}
+.check{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--ink-2);cursor:pointer;letter-spacing:.02em}
+.check input{width:15px;height:15px;margin:0;accent-color:var(--ink)}
+.roster-btn{margin-left:auto}
+.msg{font-size:12px;border-radius:4px;padding:9px 12px;margin:12px 0 0;line-height:1.8}
+.msg.ok{background:#e9efe3;color:#56653f}
+.msg.err{background:#f5e7e1;color:#8f4d3b}
+.divider{height:1px;background:var(--line-soft);margin:22px 0 2px}
+.builder-grid{display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:22px;align-items:start}
+.builder-fields{display:flex;flex-direction:column;gap:10px}
+.pick-hint{font-size:11.5px;color:var(--ink-3);margin-top:7px;letter-spacing:.04em;text-align:center}
+.shift-list{overflow-x:auto}
+.srow{display:grid;grid-template-columns:118px minmax(0,1fr) 150px 70px 40px 34px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line-soft);font-size:12.5px;min-width:560px}
+.s-date{color:var(--ink-2);font-size:12px;white-space:nowrap}
+.s-name{font-weight:500;overflow-wrap:anywhere}
+.s-time{color:var(--ink-3);font-size:11.5px;white-space:nowrap}
+.s-hrs{color:var(--ink-2);font-size:11.5px;white-space:nowrap}
+.s-tag{font-size:10px;color:var(--ink-3);letter-spacing:.06em;border:1px solid var(--line);border-radius:9px;text-align:center;line-height:1.7;white-space:nowrap}
+
+/* ---------- picker ---------- */
+.picker{border:1px solid var(--line-soft);border-radius:5px;padding:10px 10px 8px;background:#fdfcf9}
+.picker-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.picker-title{font-size:12.5px;letter-spacing:.1em;color:var(--ink-2)}
+.nav-sm{width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink-2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;font-size:12px;line-height:1}
+.nav-sm:hover{border-color:var(--ink-3);color:var(--ink)}
+.picker-week{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:3px}
+.wbtn{background:none;border:none;padding:3px 0;font-size:10.5px;color:var(--ink-3);cursor:pointer;border-radius:3px;letter-spacing:.06em}
+.wbtn:hover{background:#ece8dd;color:var(--ink)}
+.picker-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.pcell{height:29px;border:none;background:none;border-radius:4px;font-size:11.5px;color:var(--ink-2);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;font-variant-numeric:tabular-nums}
+.pcell:hover{background:#ece8dd}
+.pcell.out{color:#cdc7ba;cursor:default;pointer-events:none}
+.pcell.today{box-shadow:inset 0 0 0 1px rgba(177,106,82,.55);color:var(--clay)}
+.pcell.sel{background:var(--ink);color:var(--paper)}
+.pcell.sel.today{box-shadow:none;color:var(--paper)}
+
+/* ---------- income ---------- */
+.income-top{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin:2px 0 10px}
+.wage-field{width:220px}
+.wage-wrap{display:flex;align-items:center;gap:8px}
+.cur{font-size:12.5px;color:var(--ink-3);letter-spacing:.06em}
+.wage-inp{font-size:15px;font-weight:500;letter-spacing:.02em}
+.calc-btn{padding:9px 22px}
+.result{margin-top:20px;padding-top:20px;border-top:1px solid var(--line-soft)}
+.result.stale{opacity:.5}
+.result-label{font-size:11.5px;color:var(--ink-3);letter-spacing:.16em}
+.money{font-size:44px;font-weight:300;letter-spacing:.01em;line-height:1.2;margin:2px 0 14px;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);padding:12px 0;margin-bottom:4px}
+.stat span{display:block;font-size:10.5px;color:var(--ink-3);letter-spacing:.18em;margin-bottom:2px}
+.stat b{font-size:15px;font-weight:500;font-variant-numeric:tabular-nums}
+.break-list{overflow-x:auto}
+.brow{display:grid;grid-template-columns:112px minmax(100px,1fr) 84px 96px 68px 86px;gap:10px;padding:8px 0;border-bottom:1px solid var(--line-soft);font-size:12.5px;min-width:660px;align-items:center}
+.b-date{color:var(--ink-2);font-size:12px;white-space:nowrap}
+.b-name{font-weight:500;overflow-wrap:anywhere}
+.b-job{color:var(--ink-2);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b-time{color:var(--ink-3);font-size:11.5px;white-space:nowrap}
+.b-hrs{color:var(--ink-2);text-align:right;font-size:12px;white-space:nowrap}
+.b-amt{text-align:right;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.income-empty{padding:14px 0 2px}
+.job-list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.job-edit{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:10px;align-items:center}
+.job-edit .live{display:flex}
+.job-edit .wage-wrap .inp{flex:1}
+.job-edit .link-btn{justify-self:end}
+.btn-sm{padding:5px 13px;font-size:11.5px;letter-spacing:.14em}
+.inp-sm{width:auto;min-width:112px;padding:4px 24px 4px 8px;font-size:12px;background-position:right 7px center}
+.job-break{margin-bottom:4px}
+.jrow{display:grid;grid-template-columns:minmax(0,1fr) 96px 122px 96px;gap:10px;padding:8px 0;border-bottom:1px solid var(--line-soft);font-size:12.5px;align-items:center;min-width:440px}
+.j-name{font-weight:500;overflow-wrap:anywhere}
+.j-wage{color:var(--ink-3);font-size:11.5px;white-space:nowrap}
+.j-hrs{color:var(--ink-2);font-size:11.5px;white-space:nowrap}
+.j-amt{text-align:right;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.job-break{overflow-x:auto}
+.jrow.unassigned .j-amt{color:var(--clay);font-weight:400;font-size:11.5px}
+.backup-actions{display:flex;gap:8px;flex-wrap:wrap}
+.file-btn{position:relative;overflow:hidden;display:inline-flex;align-items:center}
+.file-btn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+
+/* ---------- modal ---------- */
+.modal-backdrop{position:fixed;inset:0;background:rgba(60,56,48,.32);display:flex;align-items:center;justify-content:center;padding:24px;z-index:50;animation:fade .15s ease}
+.modal{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:22px 22px 18px;width:100%;max-width:340px;box-shadow:0 24px 60px -24px rgba(40,36,28,.4);animation:pop .18s ease}
+.modal h3{margin:0 0 4px;font-size:15px;font-weight:500;letter-spacing:.06em;overflow-wrap:anywhere}
+.modal .sub{font-size:11.5px;color:var(--ink-3);margin-bottom:12px;line-height:1.7}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;align-items:center}
+.modal-count{font-size:11.5px;color:var(--ink-3);margin-right:auto;letter-spacing:.04em}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:translateY(6px) scale(.99)}to{opacity:1;transform:none}}
+
+/* ---------- toast ---------- */
+.toast{position:fixed;left:50%;bottom:32px;transform:translate(-50%,10px);background:var(--ink);color:var(--paper);font-size:12px;letter-spacing:.08em;padding:9px 18px;border-radius:20px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:80;white-space:nowrap}
+.toast.show{opacity:.94;transform:translate(-50%,0)}
+
+/* ---------- responsive ---------- */
+@media (max-width: 900px){
+  .app{padding:20px 14px 56px}
+  main.view-calendar{grid-template-columns:1fr}
+  .day-panel{position:static;max-height:none;overflow:visible}
+  .cell{min-height:90px}
+  .builder-grid{grid-template-columns:1fr}
+  header{gap:22px}
+}
+@media (max-width: 560px){
+  .cell{min-height:74px;padding:4px 3px}
+  .chip{font-size:9.5px;padding:1px 4px 1px 3px;border-left-width:2px}
+  .cal-title,.view-title{font-size:18px}
+  .card{padding:14px}
+  .money{font-size:34px}
+  .row3{grid-template-columns:1fr 1fr}
+  .row3 .field:last-child{grid-column:span 2}
+  .roster-btn{margin-left:0}
+  .roster-fields{grid-template-columns:1fr 1fr}
+  .job-edit{grid-template-columns:1fr 84px auto;gap:6px}
+}
+
+/* ===== 海報風格（Weekly schedule） ===== */
+:root{
+  --bg:#e8e6e1;
+  --paper:#efede8;
+  --paper-2:#e2e0da;
+  --line:#1b1b1b;
+  --line-soft:#c6c3ba;
+  --ink:#171717;
+  --ink-2:#3a3936;
+  --ink-3:#77746d;
+  --clay:#b4522d;
+  --pill:#d9c3a0;
+  --pill-2:#e4d5bb;
+  --orange:#d4903a;
+  --radius:3px;
+}
+body{background:var(--bg);color:var(--ink)}
+.app{padding:24px 24px 64px}
+
+/* header */
+header{align-items:flex-end;gap:30px;margin-bottom:16px;flex-wrap:wrap}
+.brand{font-size:46px;font-weight:900;letter-spacing:-.02em;line-height:.95;display:inline-flex;align-items:flex-start;gap:5px;padding:0 0 2px 0}
+.brand .b-dot{width:12px;height:12px;border-radius:50%;background:var(--orange);display:inline-block;margin-top:9px}
+.brand .b-star{font-size:19px;color:var(--ink);font-weight:400;display:inline-block;transform:rotate(-10deg)}
+.tabs{gap:22px;padding-bottom:7px}
+.tab{border-bottom:3px solid transparent;padding:3px 0;color:var(--ink-3);letter-spacing:.1em;font-size:13.5px;font-weight:800}
+.tab.active{color:var(--ink);border-bottom-color:var(--ink)}
+.backup-link{margin-left:auto;border:1.5px solid var(--line);border-radius:999px;padding:5px 15px;color:var(--ink);letter-spacing:.1em;font-size:12px;font-weight:800;margin-bottom:6px}
+.backup-link:hover{background:var(--ink);color:var(--paper)}
+
+main.view-calendar{gap:20px}
+.card{border:1.5px solid var(--line);border-radius:var(--radius);padding:18px;background:var(--paper)}
+
+/* calendar */
+.cal-head{margin-bottom:12px}
+.cal-title{font-size:30px;font-weight:900;letter-spacing:-.01em;line-height:1;display:flex;align-items:center;gap:8px}
+.cal-title .t-dot{width:9px;height:9px;border-radius:50%;background:var(--orange);display:inline-block;margin-top:4px}
+.nav-btn{border:1.5px solid var(--line);color:var(--ink);font-weight:800}
+.nav-btn:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.btn-today{border:1.5px solid var(--line);color:var(--ink);font-weight:800;letter-spacing:.08em}
+.btn-today:hover{background:var(--ink);color:var(--paper)}
+.period{font-weight:800;color:var(--ink-2)}
+.week-row{color:var(--ink-2);font-weight:800;letter-spacing:.14em;text-indent:.14em}
+.week-row .sun{color:var(--orange)}
+.grid{border-top:1.5px solid var(--line);border-left:1.5px solid var(--line)}
+.cell{background:var(--paper);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.cell:hover{background:#e9e2d4}
+.cell.out{background:var(--paper-2)}
+.cell.out .num{color:#b0aca2}
+.cell.sel{background:#e3d1b1}
+.cell.sel:hover{background:#dfcaa6}
+.num{font-weight:800;font-size:13px}
+.cell.today .num{box-shadow:inset 0 0 0 2px var(--orange);color:var(--ink)}
+.cell.sel .num{background:var(--ink);color:var(--paper);box-shadow:none}
+.chips{gap:3px;align-items:flex-start}
+.chip{display:block;max-width:100%;font-size:10px;font-weight:800;line-height:1.65;padding:0 7px;border-radius:999px;border-left:none;background:var(--c,#1c1c1c);color:var(--f,#f3f1ec);letter-spacing:.02em}
+.chip.done{text-decoration:line-through;opacity:.5}
+.more{font-weight:700;color:var(--ink-2)}
+
+/* day panel */
+.day-panel{top:18px;max-height:calc(100vh - 36px)}
+.dp-head{gap:9px}
+.dp-date{font-size:28px;font-weight:900;letter-spacing:-.01em;line-height:1.05}
+.tag-today{background:var(--pill);color:var(--ink);border:none;font-size:10px;font-weight:800;border-radius:999px;padding:2px 9px;letter-spacing:.1em}
+.dp-sub{color:var(--ink-2);font-weight:700;letter-spacing:.05em;margin-bottom:6px}
+.group-label{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:900;letter-spacing:.18em;color:var(--ink);margin:12px 0 2px}
+.group-label::after{content:"";flex:1;height:1px;background:var(--line-soft)}
+.entry{gap:9px;padding:9px 0;border-bottom:1px solid var(--line-soft);align-items:flex-start}
+.entry-bar{display:none}
+.tick{flex:none;width:19px;height:19px;border:1.5px solid var(--line);border-radius:5px;background:transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;margin-top:1px;font-size:12px;line-height:1;font-weight:900;color:transparent;transition:background .12s,color .12s}
+.tick:hover{background:var(--pill-2)}
+.tick.on{background:var(--ink);color:var(--paper)}
+.time-pill{flex:none;display:inline-flex;align-items:center;background:var(--pill);color:var(--ink);font-size:10.5px;font-weight:800;border-radius:999px;padding:1px 9px;letter-spacing:.02em;white-space:nowrap;margin-top:1px;font-variant-numeric:tabular-nums}
+.entry-title{font-weight:700;font-size:13.5px}
+.entry.done .entry-title{text-decoration:line-through;color:var(--ink-3)}
+.entry-meta{color:var(--ink-3);font-weight:600}
+.link-btn{font-weight:700}
+.empty{font-weight:600;color:var(--ink-3)}
+
+/* forms */
+.section-title{font-size:12px;font-weight:900;letter-spacing:.16em;color:var(--ink);margin:18px 0 9px;display:flex;align-items:center;gap:8px}
+.section-title::after{content:"";flex:1;height:1px;background:var(--line-soft)}
+.lbl{font-size:10.5px;color:var(--ink-2);letter-spacing:.1em;font-weight:800}
+.inp{background:#f7f5f0;border:1.5px solid var(--line);border-radius:5px;font-weight:600;color:var(--ink)}
+.inp:focus{border-color:var(--ink);box-shadow:0 0 0 2px var(--pill)}
+.inp::placeholder{color:#a8a49a;font-weight:500}
+select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%231b1b1b' stroke-width='1.5'/%3E%3C/svg%3E")}
+.swatch span{width:19px;height:19px;box-shadow:inset 0 0 0 1.5px rgba(23,23,23,.25)}
+.swatch input:checked + span{box-shadow:0 0 0 2px var(--paper),0 0 0 3.5px var(--ink)}
+.hint{font-weight:600;color:var(--ink-3)}
+.btn{border-radius:999px;padding:8px 20px;font-weight:800;letter-spacing:.1em;background:var(--ink);color:var(--paper);border:1.5px solid var(--ink)}
+.btn:hover{background:#000}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{background:var(--ink);color:var(--paper)}
+.form-msg{color:#b4522d;font-weight:700}
+
+/* roster & income */
+.view-title{font-size:28px;font-weight:900;letter-spacing:-.01em;line-height:1.05}
+.view-desc{font-weight:600;color:var(--ink-2)}
+.view-desc b{font-weight:900}
+.view-desc code{background:var(--pill-2);border-radius:4px;color:var(--ink);font-weight:700}
+.check{font-weight:700;color:var(--ink-2)}
+.msg{border:1.5px solid var(--line);border-radius:6px;font-weight:600}
+.msg.ok{background:var(--pill-2);color:var(--ink)}
+.msg.err{background:#f2dccf;color:#7c3a1f}
+.divider{height:1px;background:var(--line)}
+.s-date,.s-time,.s-hrs{color:var(--ink-2);font-weight:600}
+.s-name{font-weight:800}
+.s-tag{border:1.5px solid var(--line);font-weight:800;color:var(--ink)}
+.pick-hint{font-weight:700;color:var(--ink-2)}
+.picker{background:#f7f5f0;border:1.5px solid var(--line)}
+.picker-title{font-weight:900;color:var(--ink)}
+.nav-sm{border:1.5px solid var(--line);color:var(--ink)}
+.nav-sm:hover{background:var(--ink);color:var(--paper)}
+.wbtn{color:var(--ink-2);font-weight:800}
+.wbtn:hover{background:var(--pill-2);color:var(--ink)}
+.pcell{color:var(--ink-2);font-weight:700}
+.pcell:hover{background:var(--pill-2);color:var(--ink)}
+.pcell.out{color:#b9b5ab}
+.pcell.today{box-shadow:inset 0 0 0 1.5px var(--orange);color:var(--ink)}
+.pcell.sel{background:var(--ink);color:var(--paper)}
+.income-top{align-items:center}
+.calc-btn{padding:10px 24px;font-size:13px}
+.result{border-top:1.5px solid var(--line)}
+.result-label{color:var(--ink-2);font-weight:800}
+.money{font-size:52px;font-weight:900;letter-spacing:-.02em;line-height:1.1;margin:4px 0 14px}
+.stat span{color:var(--ink-2);font-weight:800;letter-spacing:.1em}
+.stat b{font-size:17px;font-weight:900}
+.job-edit .inp{font-weight:700}
+.cur{color:var(--ink-2);font-weight:800}
+.wage-inp{font-weight:800}
+.jrow{border-bottom:1px solid var(--line-soft)}
+.j-name{font-weight:800}
+.j-wage,.j-hrs{color:var(--ink-2);font-weight:600}
+.j-amt{font-weight:900}
+.brow{border-bottom:1px solid var(--line-soft)}
+.b-date{color:var(--ink-2);font-weight:600}
+.b-name{font-weight:800}
+.b-job{color:var(--ink-2);font-weight:600}
+.b-time,.b-hrs{color:var(--ink-2);font-weight:600}
+.b-amt{font-weight:900}
+.btn-sm{padding:5px 14px;font-size:11.5px;letter-spacing:.1em}
+.inp-sm{border-width:1.5px;font-weight:700}
+
+/* modal & toast */
+.modal{background:var(--paper);border:1.5px solid var(--line);border-radius:8px;box-shadow:6px 6px 0 rgba(23,23,23,.18)}
+.modal h3{font-size:19px;font-weight:900;letter-spacing:.01em}
+.modal .sub{color:var(--ink-2);font-weight:600}
+.modal-count{color:var(--ink-2);font-weight:800}
+.modal-backdrop{background:rgba(23,23,23,.4)}
+.file-btn{font-weight:800}
+.toast{font-weight:700;letter-spacing:.06em}
+
+@media (max-width: 900px){
+  .brand{font-size:38px}
+  header{gap:16px 20px}
+  main.view-calendar{grid-template-columns:1fr}
+}
+@media (max-width: 560px){
+  .app{padding:18px 12px 56px}
+  .brand{font-size:34px}
+  .tabs{gap:16px}
+  .tab{font-size:12.5px}
+  .cal-title,.view-title{font-size:23px}
+  .money{font-size:38px}
+  .chip{font-size:9.5px;padding:0 6px}
+  .dp-date{font-size:24px}
+  .backup-link{padding:4px 12px;font-size:11px}
+}
+
+/* ===== 當日日程：右邊滑入 drawer ===== */
+body{overflow-x:hidden}
+body.drawer-open{overflow:hidden}
+main.view-calendar{display:block}
+.drawer-backdrop{position:fixed;inset:0;background:rgba(23,23,23,.42);z-index:55;opacity:0;pointer-events:none;transition:opacity .28s ease}
+.drawer-backdrop.show{opacity:1;pointer-events:auto}
+.day-panel.drawer{position:fixed;top:0;right:0;bottom:0;left:auto;width:min(420px,100vw);max-height:none;height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden;z-index:60;margin:0;background:var(--paper);border:1.5px solid var(--line);border-right:none;border-top:none;border-bottom:none;border-radius:0;box-shadow:-8px 0 0 rgba(23,23,23,.1);padding:20px 20px 24px;transform:translateX(105%);visibility:hidden;transition:transform .28s cubic-bezier(.22,.8,.3,1),visibility 0s linear .28s;-webkit-overflow-scrolling:touch}
+.day-panel.drawer.open{transform:none;visibility:visible;transition:transform .28s cubic-bezier(.22,.8,.3,1),visibility 0s linear 0s}
+.dp-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:4px}
+.drawer-close{flex:none;width:34px;height:34px;border:1.5px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);font-size:14px;font-weight:900;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.drawer-close:hover{background:var(--ink);color:var(--paper)}
+.day-panel.drawer .entries{min-height:40px}
+.add-row{position:sticky;bottom:0;display:flex;justify-content:flex-end;padding:14px 0 2px;background:linear-gradient(to top,var(--paper) 60%,rgba(239,237,232,0))}
+.fab-add{width:54px;height:54px;border-radius:999px;border:1.5px solid var(--ink);background:var(--ink);color:var(--paper);font-size:26px;font-weight:700;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0 0 3px;box-shadow:4px 4px 0 rgba(23,23,23,.18);transition:transform .12s ease,background .12s}
+.fab-add:hover{background:#000;transform:translate(-1px,-1px)}
+.fab-add:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(23,23,23,.18)}
+.modal-backdrop{z-index:70}
+.confirm-modal{max-width:360px}
+.confirm-modal .sub{margin:8px 0 4px;line-height:1.75;overflow-wrap:anywhere}
+.btn.danger-btn{background:#b4522d;border-color:#b4522d;color:#fff}
+.btn.danger-btn:hover{background:#9a4424;border-color:#9a4424}
+
+/* ===== 工作計法（時薪／項目）＋ 收入折線圖 ===== */
+.job-edit{grid-template-columns:minmax(0,1.4fr) 84px minmax(0,1fr) auto}
+.job-edit .job-type{font-weight:800;min-width:0;width:100%;padding:4px 22px 4px 9px;background-position:right 7px center}
+.job-edit .proj-note{align-self:center;font-size:11px;line-height:1.4}
+.chart-wrap{margin-top:4px}
+.chart-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.income-chart{display:block;width:100%;min-width:560px;height:auto}
+.income-chart .c-ax{font-size:10px;font-weight:700;fill:#77746d;font-variant-numeric:tabular-nums}
+.income-chart .c-val{font-size:10.5px;font-weight:900;fill:#171717;font-variant-numeric:tabular-nums}
+.chart-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:11.5px;font-weight:800;color:var(--ink)}
+.cl-item{display:inline-flex;align-items:center;gap:6px}
+.cl-item i{display:inline-block;width:18px;height:4px;border-radius:2px}
+.cl-total i{background:#171717}
+.chart-note{margin-top:8px}
+@media (max-width:560px){
+  .job-edit{grid-template-columns:minmax(0,1fr) 74px auto;gap:6px}
+  .job-edit .wage-wrap,.job-edit .proj-note{grid-column:1/3;grid-row:2}
+  .job-edit .link-btn{grid-column:3;grid-row:1}
+}
+
+/* ===== 「工作」分頁（更表／收入）＋ 圖例顏色 ===== */
+.subtabs{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
+.subtab{border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:8px 24px;font:inherit;font-size:13.5px;font-weight:900;letter-spacing:.16em;cursor:pointer;transition:background .12s,color .12s}
+.subtab:hover{background:var(--pill-2)}
+.subtab.active{background:var(--ink);color:var(--paper)}
+.subtab.active:hover{background:#000}
+.view-head.view-head-end{justify-content:flex-end}
+.cl-item b{font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cl-item.cl-total{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">月曆<span class="b-dot"></span><span class="b-star">✦</span></div>
+    <nav class="tabs" aria-label="主選單">
+      <button type="button" class="tab" data-action="tab" data-tab="calendar">月曆</button>
+      <button type="button" class="tab" data-action="tab" data-tab="work">工作</button>
+    </nav>
+    <button type="button" class="backup-link" data-action="open-backup">備份</button>
+  </header>
+  <main id="main"></main>
+</div>
+<div id="modal-root"></div>
+<script>
+(function(){
+'use strict';
+
+/* ================= 基本資料 ================= */
+const STORE_KEY='muji-cal-v1';
+const COLORS=[
+  {id:'ink',name:'墨黑',hex:'#1c1c1c',fg:'#f3f1ec'},
+  {id:'oat',name:'燕麥',hex:'#d9c3a0',fg:'#1c1c1c'},
+  {id:'orange',name:'橙',hex:'#d4903a',fg:'#1c1c1c'},
+  {id:'gray',name:'灰',hex:'#8e8a80',fg:'#f7f5f0'},
+  {id:'brown',name:'啡',hex:'#9a6a4a',fg:'#f7f5f0'}
+];
+const TYPE_LABEL={task:'TASK',event:'EVENT',shift:'工作'};
+const TYPE_ORDER=['task','event','shift'];
+const TYPE_DEFAULT_COLOR={task:'ink',event:'orange',shift:'oat'};
+const WD=['日','一','二','三','四','五','六'];
+
+/* ================= 小工具 ================= */
+const pad=n=>String(n).padStart(2,'0');
+function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function todayDate(){const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate());}
+const TODAY_KEY=ymd(todayDate());
+let idSeq=0;
+function uid(){idSeq++;return Date.now().toString(36)+'-'+idSeq.toString(36)+'-'+Math.random().toString(36).slice(2,6);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function hexA(hex,a){const n=parseInt(hex.slice(1),16);return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')';}
+function colorOf(id){return COLORS.find(c=>c.id===id)||COLORS[0];}
+function parseDateKey(key){const p=String(key).split('-').map(Number);return new Date(p[0],p[1]-1,p[2]);}
+function fmtNum(n){return String(Math.round((Number(n)||0)*100)/100);}
+function fmtHrs(h){return fmtNum(h)+' 小時';}
+function money(n){
+  const v=Math.round((Number(n)||0)*100)/100;
+  const int=Number.isInteger(v);
+  return '$'+v.toLocaleString('en-HK',{minimumFractionDigits:int?0:2,maximumFractionDigits:2});
+}
+
+/* ---- 時間 ---- */
+function toMin(t){
+  if(t==null) return null;
+  const s=String(t).trim().replace('：',':');
+  const m=s.match(/^(\d{1,2})(?::(\d{1,2}))?$/);
+  if(!m) return null;
+  const h=+m[1], mi=m[2]!=null?+m[2]:0;
+  if(h>24||mi>59) return null;
+  if(h===24&&mi>0) return null;
+  return h*60+mi;
+}
+function normTime(t){
+  if(t==null) return '';
+  let s=String(t).trim().replace(/：/g,':');
+  if(!s) return '';
+  let m=s.match(/^(\d{1,2}):(\d{2})$/);
+  if(m){const h=+m[1], mi=+m[2]; if(h>24||mi>59||(h===24&&mi>0)) return ''; return pad(h)+':'+pad(mi);}
+  m=s.match(/^(\d{3,4})$/);
+  if(m){s=s.padStart(4,'0'); return normTime(s.slice(0,2)+':'+s.slice(2));}
+  m=s.match(/^(\d{1,2})$/);
+  if(m){const h=+m[1]; if(h>24) return ''; return pad(h)+':00';}
+  m=s.match(/^(\d{1,2})\.(\d{1,2})$/);
+  if(m){const h=+m[1], mi=Math.round(+('0.'+m[2])*60); if(h>23||mi>59) return ''; return pad(h)+':'+pad(mi);}
+  return '';
+}
+function computeHours(start,end,breakMin){
+  const s=toMin(start), e=toMin(end);
+  if(s==null||e==null) return null;
+  let d=e-s; if(d<0) d+=1440;
+  d-=(Number(breakMin)||0);
+  if(d<0) d=0;
+  return Math.round(d/60*100)/100;
+}
+
+/* ================= 資料 ================= */
+const BACKUP_KEY='muji-cal-v1-backup';
+function defaultState(){return {jobs:[{id:'job-1',name:'工作 1',wage:60,type:'hourly'}],events:[]};}
+function normalizeState(p){
+  if(!p||!Array.isArray(p.events)) return null;
+  const s={events:p.events};
+  if(Array.isArray(p.jobs)&&p.jobs.length){
+    s.jobs=p.jobs.filter(j=>j&&j.id).map(j=>({id:String(j.id),name:String(j.name==null?'':j.name),wage:Math.max(0,Number(j.wage)||0),type:j.type==='project'?'project':'hourly'}));
+  }else{
+    s.jobs=[{id:'job-1',name:'工作 1',wage:Math.max(0,Number(p.wage)||0),type:'hourly'}];
+  }
+  if(!s.jobs.length) s.jobs=[{id:'job-1',name:'工作 1',wage:0,type:'hourly'}];
+  s.events=s.events.filter(e=>e&&e.date&&e.id);
+  s.events.forEach(e=>{
+    e.type=TYPE_ORDER.includes(e.type)?e.type:'event';
+    if(!COLORS.some(c=>c.id===e.color)) e.color=TYPE_DEFAULT_COLOR[e.type];
+    e.breakMin=Math.max(0,Number(e.breakMin)||0);
+    e.amount=Math.max(0,Number(e.amount)||0);
+    e.title=String(e.title==null?'':e.title);
+    e.done=!!e.done;
+    if(!e.jobId||!s.jobs.some(j=>j.id===e.jobId)) e.jobId=null;
+  });
+  // 舊版單一時薪：現有嘅「更」歸入第一份工
+  if(!Array.isArray(p.jobs)&&p.wage!=null){
+    s.events.forEach(e=>{if(e.type==='shift'&&!e.jobId) e.jobId=s.jobs[0].id;});
+  }
+  return s;
+}
+function readMain(){
+  try{
+    const raw=localStorage.getItem(STORE_KEY);
+    if(!raw) return null;
+    return normalizeState(JSON.parse(raw));
+  }catch(e){return null;}
+}
+function readBackup(){
+  try{
+    const raw=localStorage.getItem(BACKUP_KEY);
+    if(!raw) return null;
+    const b=JSON.parse(raw);
+    const arr=Array.isArray(b&&b.snapshots)?b.snapshots:[];
+    for(let i=arr.length-1;i>=0;i--){
+      const s=normalizeState(arr[i]&&arr[i].data);
+      if(s) return {state:s,at:arr[i].at||0};
+    }
+    return null;
+  }catch(e){return null;}
+}
+let state=readMain();
+let recoveredFromBackup=false;
+if(!state){
+  const b=readBackup();
+  if(b){state=b.state; recoveredFromBackup=true;}
+  else state=defaultState();
+}
+function payload(){return {jobs:state.jobs,events:state.events};}
+function save(){
+  try{
+    const str=JSON.stringify(payload());
+    localStorage.setItem(STORE_KEY,str);
+    let snaps=[];
+    try{
+      const b=JSON.parse(localStorage.getItem(BACKUP_KEY)||'null');
+      if(b&&Array.isArray(b.snapshots)) snaps=b.snapshots;
+    }catch(e){}
+    const now=Date.now();
+    if(!snaps.length||JSON.stringify(snaps[snaps.length-1].data)!==str){
+      snaps.push({at:now,data:payload()});
+      while(snaps.length>5) snaps.shift();
+    }else{
+      snaps[snaps.length-1].at=now;
+    }
+    localStorage.setItem(BACKUP_KEY,JSON.stringify({snapshots:snaps}));
+  }catch(e){}
+}
+function lastBackupAt(){
+  try{
+    const b=JSON.parse(localStorage.getItem(BACKUP_KEY)||'null');
+    if(b&&Array.isArray(b.snapshots)&&b.snapshots.length) return b.snapshots[b.snapshots.length-1].at||0;
+  }catch(e){}
+  return 0;
+}
+function jobById(id){return state.jobs.find(j=>j.id===id)||null;}
+function jobIsProject(j){return !!(j&&j.type==='project');}
+function firstHourlyJobId(){const j=state.jobs.find(x=>!jobIsProject(x)); return j?j.id:'';}
+function jobOptionsHTML(selectedId,noneLabel,onlyHourly){
+  let h='';
+  if(noneLabel!=null) h+='<option value="">'+esc(noneLabel)+'</option>';
+  state.jobs.forEach(j=>{
+    if(onlyHourly&&jobIsProject(j)) return;
+    h+='<option value="'+esc(j.id)+'"'+(j.id===selectedId?' selected':'')+'>'+esc(j.name||'（未命名）')+'</option>';
+  });
+  return h;
+}
+/* 工作項目嘅顯示名：有指定工作就顯示份工個名（舊資料寫住「更」或「更（…）」都會轉做工作名） */
+function displayTitle(e){
+  if(e&&e.type==='shift'){
+    const job=jobById(e.jobId);
+    if(job){
+      const t=String(e.title||'');
+      if(!t||t==='更') return job.name||'工作';
+      if(t.indexOf('更（')===0) return (job.name||'工作')+t.slice(1);
+    }
+  }
+  return e?String(e.title||''):'';
+}
+
+function sortEvents(a,b){
+  const sa=a.start||'99:99', sb=b.start||'99:99';
+  if(sa!==sb) return sa<sb?-1:1;
+  return String(a.title||'').localeCompare(String(b.title||''),'zh-Hant');
+}
+/* 當日日程排序：TASK 置頂（未完成先過已完成），其餘「全日」排先再按開始時間 */
+function sortDay(a,b){
+  const ra=a.type==='task'?(a.done?1:0):2;
+  const rb=b.type==='task'?(b.done?1:0):2;
+  if(ra!==rb) return ra-rb;
+  const sa=a.start||'', sb=b.start||'';
+  if(sa!==sb) return sa<sb?-1:1;
+  return String(a.title||'').localeCompare(String(b.title||''),'zh-Hant');
+}
+function eventsOn(key){return state.events.filter(e=>e.date===key).sort(sortDay);}
+function eventsInMonth(y,m0){const p=y+'-'+pad(m0+1); return state.events.filter(e=>String(e.date).slice(0,7)===p);}
+function monthShifts(y,m0){
+  return eventsInMonth(y,m0).filter(e=>e.type==='shift').sort((a,b)=>{
+    if(a.date!==b.date) return a.date<b.date?-1:1;
+    return sortEvents(a,b);
+  });
+}
+
+/* ================= UI 狀態 ================= */
+const nowD=todayDate();
+const ui={
+  view:'calendar',
+  workTab:'roster',
+  y:nowD.getFullYear(),
+  m:nowD.getMonth(),
+  selected:TODAY_KEY,
+  editingId:null,
+  dup:null,
+  backupOpen:false,
+  confirmBox:null,
+  dayOpen:false,
+  addOpen:false,
+  roster:{
+    text:'',
+    color:'ocean',
+    clear:true,
+    me:'JOEY',
+    defStart:'09:00',
+    defEnd:'18:00',
+    defBreak:'',
+    jobId:'',
+    msg:null,
+    builder:{
+      name:'',
+      start:'09:00',
+      end:'18:00',
+      breakMin:'',
+      jobId:'',
+      picker:{y:nowD.getFullYear(),m:nowD.getMonth(),selected:new Set()}
+    }
+  },
+  income:{result:null}
+};
+ui.roster.jobId=firstHourlyJobId();
+ui.roster.builder.jobId=ui.roster.jobId;
+let drawerWasOpen=false;
+
+/* ================= 日期展開（更表用） ================= */
+function expandDates(spec,y,m0){
+  const dates=[]; const seen=new Set();
+  const push=(yy,mm,dd)=>{
+    if(yy<2000||yy>2100||mm<1||mm>12||dd<1||dd>31) return false;
+    const dt=new Date(yy,mm-1,dd);
+    if(dt.getFullYear()!==yy||dt.getMonth()!==mm-1||dt.getDate()!==dd) return false;
+    const key=ymd(dt);
+    if(!seen.has(key)){seen.add(key);dates.push(key);}
+    return true;
+  };
+  for(const rawPart of String(spec).split(',')){
+    const part=rawPart.trim(); if(!part) continue;
+    let m=part.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/);
+    if(m){push(+m[1],+m[2],+m[3]); continue;}
+    m=part.match(/^(\d{1,2})[\/.](\d{1,2})$/);
+    if(m){push(y,+m[1],+m[2]); continue;}
+    m=part.match(/^(\d{1,2})-(\d{1,2})$/);
+    if(m){
+      let a=+m[1], b=+m[2]; if(a>b){const t=a;a=b;b=t;}
+      for(let d=a;d<=b;d++) push(y,m0+1,d);
+      continue;
+    }
+    m=part.match(/^(\d{1,2})$/);
+    if(m){push(y,m0+1,+m[1]); continue;}
+  }
+  return {dates};
+}
+
+function parseRosterLine(line,y,m0){
+  const tokens=String(line).replace(/　/g,' ').split(/\s+/).filter(Boolean);
+  if(!tokens.length) return {entries:[]};
+  const dateTok=tokens.shift();
+  if(!/^\d+([\-\/.,]\d+)*$/.test(dateTok)) return {error:'睇唔明日期'};
+  const exp=expandDates(dateTok,y,m0);
+  if(!exp.dates.length) return {error:'日期無效'};
+  let start='', end='', breakMin=0;
+  const nameParts=[];
+  for(const tk of tokens){
+    const t=tk.replace(/：/g,':').replace(/[～~–—]/g,'-');
+    const mb=t.match(/^(?:休息|休)(\d+)(?:分鐘|分)?$/);
+    if(mb){breakMin=Math.min(parseInt(mb[1],10)||0,600); continue;}
+    if(!start){
+      const parts=t.split('-');
+      if(parts.length===2){
+        const a=normTime(parts[0]), b=normTime(parts[1]);
+        if(a&&b){start=a; end=b; continue;}
+      }
+    }
+    nameParts.push(tk);
+  }
+  if(!start||!end) return {error:'搵唔到時間（例如 09:00-18:00）'};
+  const title=nameParts.join(' ').trim()||'更';
+  const hours=computeHours(start,end,breakMin);
+  return {entries:exp.dates.map(date=>({date,title,start,end,breakMin,hours}))};
+}
+
+function parseRoster(text,y,m0){
+  const entries=[]; const errors=[];
+  const lines=String(text||'').split(/\r?\n/);
+  lines.forEach((raw,idx)=>{
+    const line=raw.trim();
+    if(!line||line.startsWith('#')||line.startsWith('//')) return;
+    const res=parseRosterLine(line,y,m0);
+    if(res.error){errors.push('第 '+(idx+1)+' 行「'+line+'」：'+res.error); return;}
+    res.entries.forEach(e=>entries.push(e));
+  });
+  return {entries,errors};
+}
+
+/* ================= 人名更表（逐日排更，例如 TUE 1 ? / WED 2 HIN / TUE (6PM) 22 JOEY） ================= */
+const MONTHS={JAN:1,FEB:2,MAR:3,APR:4,MAY:5,JUN:6,JUL:7,AUG:8,SEP:9,OCT:10,NOV:11,DEC:12};
+function monthFromToken(tok){
+  const k=String(tok||'').replace(/[^A-Za-z]/g,'').toUpperCase().slice(0,3);
+  return MONTHS[k]||0;
+}
+function isWeekdayRoster(text){
+  const lines=String(text||'').split(/\r?\n/);
+  for(const raw of lines){
+    const s=raw.trim(); if(!s) continue;
+    if(/^(MON|TUE|WED|THU|FRI|SAT|SUN)[A-Z]*\.?(?=\s|$)/i.test(s)) return true;
+    if(/^[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4}\s*(?:[-–—~]|to|至)\s*[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4}$/i.test(s)) return true;
+  }
+  return false;
+}
+function parseNoteStart(note){
+  const s=String(note||'').replace(/\s+/g,'').toUpperCase();
+  if(!s) return '';
+  const m=s.match(/^(\d{1,2})(?::(\d{2}))?(AM|PM)?$/);
+  if(!m) return '';
+  let h=+m[1]; const mi=m[2]?+m[2]:0; const ap=m[3]||'';
+  if(mi>59) return '';
+  if(ap){
+    if(h<1||h>12) return '';
+    if(ap==='PM'&&h<12) h+=12;
+    if(ap==='AM'&&h===12) h=0;
+  }else if(h>23) return '';
+  return pad(h)+':'+pad(mi);
+}
+function addMinutesTo(start,minutes){
+  const s=toMin(start); if(s==null) return '';
+  let t=(s+(Number(minutes)||0))%1440; if(t<0) t+=1440;
+  return pad(Math.floor(t/60))+':'+pad(t%60);
+}
+function parseWeekdayRoster(text,y,m0,opts){
+  opts=opts||{};
+  const me=String(opts.me==null?'':opts.me).trim().toUpperCase();
+  const defStart=normTime(opts.defStart||''), defEnd=normTime(opts.defEnd||'');
+  let defBreak=parseInt(opts.defBreak||'0',10);
+  if(!Number.isFinite(defBreak)||defBreak<0) defBreak=0;
+  defBreak=Math.min(defBreak,600);
+  const defDur=(defStart&&defEnd)?computeHours(defStart,defEnd,defBreak):null;
+  const entries=[]; const errors=[]; let skipped=0;
+  let curY=y, curM=m0, lastDay=0, started=false;
+  const WDNAMES=['SUN','MON','TUE','WED','THU','FRI','SAT'];
+  const lines=String(text||'').split(/\r?\n/);
+  lines.forEach((raw,idx)=>{
+    const line=raw.trim();
+    if(!line) return;
+    const hm=line.match(/^([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})\s*(?:[-–—~]|to|至)\s*([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})$/i);
+    if(hm&&monthFromToken(hm[1])&&monthFromToken(hm[4])){
+      curY=+hm[3]; curM=monthFromToken(hm[1])-1; lastDay=0; started=true;
+      return;
+    }
+    const dm=line.match(/^(MON|TUE|WED|THU|FRI|SAT|SUN)[A-Z]*\.?\s+(?:\(([^)]*)\)\s+)?(\d{1,2})\s*(.*)$/i);
+    if(!dm){errors.push('第 '+(idx+1)+' 行「'+line+'」：睇唔明'); return;}
+    const wd=WDNAMES.indexOf(dm[1].toUpperCase());
+    const note=(dm[2]||'').trim();
+    const day=+dm[3];
+    const name=dm[4].trim().replace(/\s+/g,' ');
+    if(!started){started=true; curY=y; curM=m0; lastDay=0;}
+    let yy=curY, mm=curM;
+    if(day<lastDay){mm++; if(mm>11){mm=0; yy++;}}
+    let dt=new Date(yy,mm,day);
+    let ok=(dt.getFullYear()===yy&&dt.getMonth()===mm&&dt.getDate()===day);
+    if(ok&&dt.getDay()!==wd){
+      let y2=yy, m2=mm+1; if(m2>11){m2=0; y2++;}
+      const d2=new Date(y2,m2,day);
+      if(d2.getFullYear()===y2&&d2.getMonth()===m2&&d2.getDate()===day&&d2.getDay()===wd){yy=y2; mm=m2; dt=d2; ok=true;}
+      else ok=false;
+    }
+    if(!ok){errors.push('第 '+(idx+1)+' 行「'+line+'」：日期同星期對唔上'); return;}
+    curY=yy; curM=mm; lastDay=day;
+    if(me&&name.toUpperCase()!==me){skipped++; return;}
+    const base=String(opts.jobName||'').trim()||(me?'更':(name||'更'));
+    const title=base+(note?'（'+note+'）':'');
+    let start='', end='', hours=null, breakMin=0;
+    if(defDur!=null){
+      breakMin=defBreak;
+      const noteStart=parseNoteStart(note);
+      start=noteStart||defStart;
+      end=addMinutesTo(start,Math.round(defDur*60)+defBreak);
+      hours=computeHours(start,end,breakMin);
+    }
+    entries.push({date:ymd(dt),title,name,note,start,end,breakMin,hours});
+  });
+  return {entries,errors,skipped};
+}
+
+/* ================= 渲染：月曆 ================= */
+function chipHTML(e){
+  const c=colorOf(e.color);
+  const cls='chip'+(e.type==='task'&&e.done?' done':'');
+  const t=displayTitle(e);
+  return '<div class="'+cls+'" title="'+esc(t)+'" style="--c:'+c.hex+';--f:'+(c.fg||'#f3f1ec')+'">'+esc(t)+'</div>';
+}
+function cellHTML(d,out){
+  const key=ymd(d);
+  const cls=['cell'];
+  if(out) cls.push('out');
+  if(key===TODAY_KEY) cls.push('today');
+  if(key===ui.selected) cls.push('sel');
+  let inner='';
+  if(!out){
+    const list=eventsOn(key);
+    const chips=list.slice(0,3).map(chipHTML).join('');
+    const more=list.length>3?'<div class="more">+'+(list.length-3)+' 項</div>':'';
+    inner='<div class="chips">'+chips+more+'</div>';
+  }
+  return '<div class="'+cls.join(' ')+'" data-action="select-day" data-date="'+key+'">'+
+    '<div class="cell-top"><span class="num">'+d.getDate()+'</span></div>'+inner+'</div>';
+}
+function calendarHTML(){
+  const y=ui.y,m=ui.m;
+  const first=new Date(y,m,1);
+  const startDow=first.getDay();
+  const daysIn=new Date(y,m+1,0).getDate();
+  const total=Math.ceil((startDow+daysIn)/7)*7;
+  let cells='';
+  for(let i=0;i<total;i++){
+    const d=new Date(y,m,1-startDow+i);
+    cells+=cellHTML(d,d.getMonth()!==m);
+  }
+  const weekRow=WD.map((w,i)=>'<div'+(i===0?' class="sun"':'')+'>'+w+'</div>').join('');
+  return '<section class="card cal-card">'+
+    '<div class="cal-head">'+
+      '<div class="cal-title">'+y+'年'+(m+1)+'月<span class="t-dot"></span></div>'+
+      '<div class="cal-nav">'+
+        '<button type="button" class="nav-btn" data-action="nav" data-dir="-1" aria-label="上個月">‹</button>'+
+        '<button type="button" class="nav-btn" data-action="nav" data-dir="1" aria-label="下個月">›</button>'+
+        '<button type="button" class="btn-today" data-action="nav-today">今天</button>'+
+      '</div>'+
+    '</div>'+
+    '<div class="week-row">'+weekRow+'</div>'+
+    '<div class="grid">'+cells+'</div>'+
+  '</section>';
+}
+
+/* ================= 渲染：當日面板 ================= */
+function swatchesHTML(selected,name){
+  return COLORS.map(c=>
+    '<label class="swatch" title="'+c.name+'">'+
+      '<input type="radio" name="'+name+'" value="'+c.id+'"'+(c.id===selected?' checked':'')+'>'+
+      '<span style="background:'+c.hex+'"></span>'+
+    '</label>'
+  ).join('');
+}
+function entryMeta(e){
+  const parts=[];
+  if(e.type==='shift'){
+    const job=jobById(e.jobId);
+    const t=String(e.title||'');
+    const shown=displayTitle(e);
+    if(t&&t!==shown&&t.indexOf('更')!==0) parts.push(t);
+    else parts.push('工作');
+    if(jobIsProject(job)){
+      parts.push('項目');
+      if(Number(e.amount)>0) parts.push(money(e.amount)); else parts.push('未填金額');
+    }else{
+      if(e.start&&e.end){
+        const h=e.hours!=null?e.hours:computeHours(e.start,e.end,e.breakMin);
+        if(h!=null) parts.push(fmtHrs(h));
+      }else{
+        parts.push('未填時間');
+      }
+      if(e.breakMin) parts.push('休 '+e.breakMin+' 分');
+      if(e.source==='roster') parts.push('更表');
+    }
+    if(!job) parts.push('未指定工作');
+  }else if(e.type==='event'){
+    parts.push('EVENT');
+  }else{
+    parts.push('TASK');
+  }
+  return parts.join(' · ');
+}
+function timePillHTML(e){
+  if(e.type==='shift'&&jobIsProject(jobById(e.jobId))) return '<span class="time-pill">'+esc(money(Number(e.amount)||0))+'</span>';
+  if(e.start&&e.end) return '<span class="time-pill">'+esc(e.start+'–'+e.end)+'</span>';
+  return '<span class="time-pill">全日</span>';
+}
+function entryRowHTML(e){
+  const isTask=e.type==='task';
+  const done=isTask&&e.done;
+  return '<div class="entry'+(done?' done':'')+'">'+
+    (isTask?'<button type="button" class="tick'+(e.done?' on':'')+'" data-action="toggle-done" data-id="'+e.id+'" aria-pressed="'+(e.done?'true':'false')+'" aria-label="'+(e.done?'標記為未完成':'標記為完成')+'">✓</button>':'')+
+    timePillHTML(e)+
+    '<div class="entry-body">'+
+      '<div class="entry-title">'+esc(displayTitle(e))+'</div>'+
+      '<div class="entry-meta">'+esc(entryMeta(e))+'</div>'+
+      '<div class="entry-actions">'+
+        '<button type="button" class="link-btn" data-action="dup-entry" data-id="'+e.id+'">複製到多日</button>'+
+        '<button type="button" class="link-btn" data-action="edit-entry" data-id="'+e.id+'">編輯</button>'+
+        '<button type="button" class="link-btn danger" data-action="delete-entry" data-id="'+e.id+'">刪除</button>'+
+      '</div>'+
+    '</div>'+
+  '</div>';
+}
+function dayPanelHTML(){
+  const key=ui.selected;
+  const d=parseDateKey(key);
+  const list=eventsOn(key);
+  let editing=ui.editingId?state.events.find(e=>e.id===ui.editingId):null;
+  if(ui.editingId&&!editing) ui.editingId=null;
+  const v=editing
+    ?{title:displayTitle(editing),type:editing.type,color:editing.color,start:editing.start||'',end:editing.end||'',breakMin:editing.breakMin||'',amount:(editing.amount!=null&&editing.amount!=='')?editing.amount:''}
+    :{title:'',type:'task',color:TYPE_DEFAULT_COLOR.task,start:'',end:'',breakMin:'',amount:''};
+  const vProject=v.type==='shift'&&jobIsProject(jobById(editing?editing.jobId:''));
+  let listHTML='';
+  if(list.length){
+    const tasks=list.filter(e=>e.type==='task');
+    const rest=list.filter(e=>e.type!=='task');
+    if(tasks.length) listHTML+='<div class="group-label">TASK</div>'+tasks.map(entryRowHTML).join('');
+    if(rest.length) listHTML+='<div class="group-label">日程</div>'+rest.map(entryRowHTML).join('');
+  }else{
+    listHTML='<div class="empty">呢日未有項目。</div>';
+  }
+  const typeOpts=TYPE_ORDER.map(t=>'<option value="'+t+'"'+(v.type===t?' selected':'')+'>'+TYPE_LABEL[t]+'</option>').join('');
+  const formOpen=!!(ui.addOpen||editing);
+  const formHTML='<form id="entry-form" class="entry-form" autocomplete="off">'+
+      '<div class="field">'+
+        '<label class="lbl" for="f-title">標題</label>'+
+        '<input class="inp" id="f-title" name="title" type="text" maxlength="60" placeholder="例如：交報告 / 朋友生日 / 餐廳" value="'+esc(v.title)+'" required>'+
+      '</div>'+
+      '<div class="row2">'+
+        '<div class="field">'+
+          '<label class="lbl" for="f-type">類型</label>'+
+          '<select class="inp" id="f-type" name="type">'+typeOpts+'</select>'+
+        '</div>'+
+        '<div class="field">'+
+          '<span class="lbl">顏色</span>'+
+          '<div class="swatches">'+swatchesHTML(v.color,'color')+'</div>'+
+        '</div>'+
+      '</div>'+
+      '<div class="field">'+
+        '<label class="lbl" for="f-job">所屬工作（類型揀「工作」先用）</label>'+
+        '<select class="inp" id="f-job" name="job">'+jobOptionsHTML(editing?editing.jobId:(state.jobs[0]?state.jobs[0].id:''),'未指定')+'</select>'+
+      '</div>'+
+      '<div class="field" id="f-amount-field"'+(vProject?'':' style="display:none"')+'>'+
+        '<label class="lbl" for="f-amount">項目金額（HK$）</label>'+
+        '<input class="inp" id="f-amount" name="amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="呢個項目收幾多錢，例如 3000" value="'+esc(v.amount)+'">'+
+      '</div>'+
+      '<div class="row3" id="f-row3"'+(vProject?' style="display:none"':'')+'>'+
+        '<div class="field"><label class="lbl" for="f-start">開始</label><input class="inp" id="f-start" name="start" type="time" value="'+esc(v.start)+'"></div>'+
+        '<div class="field"><label class="lbl" for="f-end">結束</label><input class="inp" id="f-end" name="end" type="time" value="'+esc(v.end)+'"></div>'+
+        '<div class="field"><label class="lbl" for="f-break">休息（分）</label><input class="inp" id="f-break" name="breakMin" type="number" min="0" max="600" step="5" inputmode="numeric" value="'+esc(v.breakMin)+'" placeholder="0"></div>'+
+      '</div>'+
+      '<p class="hint">TASK 會置頂，做好可以撳方格剔一剔；「工作」揀時薪工要填時間，揀項目工（例如 FREELANCE）就填項目金額，兩樣都會計入收入。</p>'+
+      '<div class="form-actions">'+
+        '<button type="submit" class="btn">'+(editing?'更新':'加入')+'</button>'+
+        (editing?'<button type="button" class="btn ghost" data-action="cancel-edit">取消</button>':'<button type="button" class="btn ghost" data-action="toggle-add">收起</button>')+
+      '</div>'+
+      '<div class="form-msg" id="form-msg" role="alert"></div>'+
+    '</form>';
+  return '<aside class="day-panel drawer'+(ui.dayOpen?(drawerWasOpen?' open':''):'')+'" role="dialog" aria-modal="true" aria-label="當日日程" aria-hidden="'+(ui.dayOpen?'false':'true')+'">'+
+    '<div class="dp-top">'+
+      '<div>'+
+        '<div class="dp-head"><div class="dp-date">'+(d.getMonth()+1)+'月'+d.getDate()+'日</div>'+(key===TODAY_KEY?'<span class="tag-today">今天</span>':'')+'</div>'+
+        '<div class="dp-sub">'+d.getFullYear()+'年 · 星期'+WD[d.getDay()]+'</div>'+
+      '</div>'+
+      '<button type="button" class="drawer-close" data-action="close-day" aria-label="關閉當日日程">✕</button>'+
+    '</div>'+
+    '<div class="entries">'+listHTML+'</div>'+
+    (formOpen
+      ?'<div class="section-title">'+(editing?'編輯項目':'新增項目')+'</div>'+formHTML
+      :'<div class="add-row"><button type="button" class="fab-add" data-action="toggle-add" aria-label="新增項目">＋</button></div>')+
+  '</aside>';
+}
+
+/* ================= 渲染：日期選擇器 ================= */
+function pickerHTML(ps,which){
+  const y=ps.y,m=ps.m;
+  const first=new Date(y,m,1);
+  const startDow=first.getDay();
+  const daysIn=new Date(y,m+1,0).getDate();
+  const total=Math.ceil((startDow+daysIn)/7)*7;
+  let cells='';
+  for(let i=0;i<total;i++){
+    const d=new Date(y,m,1-startDow+i);
+    if(d.getMonth()!==m){cells+='<div class="pcell out">'+d.getDate()+'</div>'; continue;}
+    const key=ymd(d);
+    const cls=['pcell'];
+    if(ps.selected.has(key)) cls.push('sel');
+    if(key===TODAY_KEY) cls.push('today');
+    cells+='<button type="button" class="'+cls.join(' ')+'" data-action="picker-toggle" data-which="'+which+'" data-date="'+key+'">'+d.getDate()+'</button>';
+  }
+  const week=WD.map((w,i)=>'<button type="button" class="wbtn" data-action="picker-weekday" data-which="'+which+'" data-wd="'+i+'" title="揀晒今個月所有星期'+w+'">'+w+'</button>').join('');
+  return '<div class="picker">'+
+    '<div class="picker-head">'+
+      '<button type="button" class="nav-sm" data-action="picker-nav" data-which="'+which+'" data-dir="-1" aria-label="上個月">‹</button>'+
+      '<div class="picker-title">'+y+'年'+(m+1)+'月</div>'+
+      '<button type="button" class="nav-sm" data-action="picker-nav" data-which="'+which+'" data-dir="1" aria-label="下個月">›</button>'+
+    '</div>'+
+    '<div class="picker-week">'+week+'</div>'+
+    '<div class="picker-grid">'+cells+'</div>'+
+  '</div>';
+}
+
+/* ================= 渲染：更表 ================= */
+function rosterHTML(){
+  const y=ui.y,m=ui.m;
+  const list=monthShifts(y,m);
+  const b=ui.roster.builder;
+  const msg=ui.roster.msg?'<div class="msg '+(ui.roster.msg.ok?'ok':'err')+'">'+ui.roster.msg.html+'</div>':'';
+  const rows=list.length?list.map(e=>{
+    const d=parseDateKey(e.date);
+    return '<div class="srow">'+
+      '<span class="s-date">'+(d.getMonth()+1)+'月'+d.getDate()+'日（'+WD[d.getDay()]+'）</span>'+
+      '<span class="s-name">'+esc(displayTitle(e))+'</span>'+
+      '<span class="s-time">'+(e.start?e.start+'–'+e.end:'—')+(e.breakMin?'，休'+e.breakMin+'分':'')+'</span>'+
+      '<span class="s-hrs">'+(e.hours!=null?fmtHrs(e.hours):'—')+'</span>'+
+      '<span class="s-tag">'+(e.source==='roster'?'更表':'手動')+'</span>'+
+      '<button type="button" class="link-btn danger" data-action="delete-entry" data-id="'+e.id+'">刪除</button>'+
+    '</div>';
+  }).join(''):'<div class="empty">本月未有更表。</div>';
+  return '<section class="card">'+
+    '<div class="view-head view-head-end">'+
+      '<div class="cal-nav">'+
+        '<span class="period">'+y+'年'+(m+1)+'月</span>'+
+        '<button type="button" class="nav-btn" data-action="nav" data-dir="-1" aria-label="上個月">‹</button>'+
+        '<button type="button" class="nav-btn" data-action="nav" data-dir="1" aria-label="下個月">›</button>'+
+      '</div>'+
+    '</div>'+
+    '<p class="view-desc">每行一更，格式：<b>日期 [更名] 開始-結束 [休N]</b>。<br>日期可以寫 <code>5</code>、<code>5-9</code>、<code>5,7,9</code>、<code>1/12</code> 或 <code>2027-01-12</code>；時間例：<code>09:00-18:00</code>；休息例：<code>休60</code>（分鐘）。<br>亦識得逐日排人名嘅更表：開頭寫 <code>DEC 1 2026 - JAN 7 2027</code>，下面寫 <code>WED 2 HIN</code>、<code>TUE (6PM) 22 JOEY</code>；只會加「我嘅名」嗰啲日子，時間用預設時段（<code>(6PM)</code> 會當開始時間，長度跟預設時段）。</p>'+
+    '<form id="roster-form" autocomplete="off">'+
+      '<div class="field">'+
+        '<label class="lbl" for="roster-text">更表內容</label>'+
+        '<textarea class="inp roster-text" id="roster-text" name="text" rows="7" spellcheck="false" placeholder="1 09:00-18:00&#10;3-5 早更 09:00-17:30 休60&#10;— 或者 —&#10;DEC 1 2026 - JAN 7 2027&#10;WED 2 HIN&#10;TUE (6PM) 22 JOEY">'+esc(ui.roster.text)+'</textarea>'+
+      '</div>'+
+      '<div class="roster-fields">'+
+        '<div class="field"><label class="lbl" for="roster-me">我嘅名（只加呢個名嘅日子）</label><input class="inp" id="roster-me" type="text" maxlength="20" placeholder="例如：JOEY" value="'+esc(ui.roster.me)+'"></div>'+
+        '<div class="field"><label class="lbl" for="roster-def-start">預設開始</label><input class="inp" id="roster-def-start" type="time" value="'+esc(ui.roster.defStart)+'"></div>'+
+        '<div class="field"><label class="lbl" for="roster-def-end">預設結束</label><input class="inp" id="roster-def-end" type="time" value="'+esc(ui.roster.defEnd)+'"></div>'+
+        '<div class="field"><label class="lbl" for="roster-def-break">預設休息（分）</label><input class="inp" id="roster-def-break" type="number" min="0" max="600" step="5" inputmode="numeric" value="'+esc(ui.roster.defBreak)+'" placeholder="0"></div>'+
+      '</div>'+
+      '<p class="hint roster-hint">「我嘅名」同「預設時段」只會用喺人名更表（冇寫時間嗰種）；一行入面有寫時間就會用返行入面嘅時間。</p>'+
+      '<div class="roster-opts">'+
+        '<div class="opt-group"><span class="lbl">呢份工</span><select class="inp inp-sm" id="roster-job">'+jobOptionsHTML(ui.roster.jobId,'未指定',true)+'</select></div>'+
+        '<div class="opt-group"><span class="lbl">顏色</span><div class="swatches swatches-inline">'+swatchesHTML(ui.roster.color,'roster-color')+'</div></div>'+
+        '<label class="check"><input type="checkbox" id="roster-clear"'+(ui.roster.clear?' checked':'')+'><span>先清除相同月份原有嘅更表項目</span></label>'+
+        '<button type="submit" class="btn roster-btn">寫入月曆</button>'+
+      '</div>'+
+    '</form>'+
+    msg+
+    '<div class="divider"></div>'+
+    '<div class="section-title">逐日點選加入</div>'+
+    '<form id="builder-form" autocomplete="off">'+
+      '<div class="builder-grid">'+
+        '<div class="builder-fields">'+
+          '<div class="field"><label class="lbl" for="b-name">更名</label><input class="inp" id="b-name" type="text" maxlength="30" placeholder="例如：早更" value="'+esc(b.name)+'"></div>'+
+          '<div class="field"><label class="lbl" for="b-job">工作</label><select class="inp" id="b-job">'+jobOptionsHTML(b.jobId,'未指定',true)+'</select></div>'+
+          '<div class="row3">'+
+            '<div class="field"><label class="lbl" for="b-start">開始</label><input class="inp" id="b-start" type="time" value="'+esc(b.start)+'"></div>'+
+            '<div class="field"><label class="lbl" for="b-end">結束</label><input class="inp" id="b-end" type="time" value="'+esc(b.end)+'"></div>'+
+            '<div class="field"><label class="lbl" for="b-break">休息（分）</label><input class="inp" id="b-break" type="number" min="0" max="600" step="5" inputmode="numeric" value="'+esc(b.breakMin)+'" placeholder="0"></div>'+
+          '</div>'+
+          '<div><button type="submit" class="btn">加入已揀日子</button></div>'+
+        '</div>'+
+        '<div>'+
+          pickerHTML(b.picker,'builder')+
+          '<div class="pick-hint">已揀 '+b.picker.selected.size+' 日</div>'+
+        '</div>'+
+      '</div>'+
+    '</form>'+
+    '<div class="divider"></div>'+
+    '<div class="section-title">本月已寫入嘅更</div>'+
+    '<div class="shift-list">'+rows+'</div>'+
+  '</section>';
+}
+
+/* ================= 渲染：收入 ================= */
+function incomeSig(){
+  const list=monthShifts(ui.y,ui.m);
+  return JSON.stringify([ui.y,ui.m,state.jobs.map(j=>[j.id,j.name,j.wage,j.type]),list.map(e=>[e.id,e.date,e.title,e.start,e.end,e.breakMin,e.jobId,e.amount,e.hours])]);
+}
+/* 每月收入走勢：每份工一條線，加一條 TOTAL */
+function niceCeil(v){
+  if(!(v>0)) return 100;
+  const p=Math.pow(10,Math.floor(Math.log10(v)));
+  const n=v/p;
+  const step=n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10;
+  return step*p;
+}
+function compactMoney(v){
+  v=Number(v)||0;
+  if(v>=10000){const k=Math.round(v/100)/10; return '$'+k.toLocaleString('en-HK')+'k';}
+  return '$'+Math.round(v).toLocaleString('en-HK');
+}
+function monthlyIncomeSeries(){
+  const per={};
+  state.events.forEach(e=>{
+    if(e.type!=='shift') return;
+    const job=jobById(e.jobId);
+    if(!job) return;
+    let amt=0;
+    if(jobIsProject(job)) amt=Math.max(0,Number(e.amount)||0);
+    else amt=(e.hours!=null?Number(e.hours):0)*Math.max(0,Number(job.wage)||0);
+    amt=Math.round(amt*100)/100;
+    if(!(amt>0)) return;
+    const ym=String(e.date).slice(0,7);
+    if(!per[ym]) per[ym]={};
+    per[ym][job.id]=Math.round(((per[ym][job.id]||0)+amt)*100)/100;
+  });
+  const keys=Object.keys(per).sort();
+  if(!keys.length) return {months:[],jobs:[],max:0};
+  const f=keys[0].split('-').map(Number), l=keys[keys.length-1].split('-').map(Number);
+  let sy=f[0], sm=f[1];
+  const ey=l[0], em=l[1];
+  const span=(ey-sy)*12+(em-sm)+1;
+  if(span>12){ let diff=span-12; sm+=diff; while(sm>12){sm-=12; sy++;} }
+  const months=[];
+  let y=sy,m=sm;
+  while(y<ey||(y===ey&&m<=em)){
+    const ym=y+'-'+pad(m);
+    const mj=per[ym]||{};
+    months.push({y,m,ym,jobs:mj,total:Math.round(Object.keys(mj).reduce((s,k)=>s+mj[k],0)*100)/100});
+    m++; if(m>12){m=1;y++;}
+  }
+  const jobs=state.jobs.filter(j=>months.some(mo=>mo.jobs[j.id]>0)).map(j=>({id:j.id,name:j.name||'（未命名）',project:jobIsProject(j),total:Math.round(months.reduce((s,mo)=>s+(mo.jobs[j.id]||0),0)*100)/100}));
+  const max=Math.max.apply(null,months.map(mo=>mo.total).concat([0]));
+  return {months,jobs,max};
+}
+/* 每份工喺圖表用嘅顏色：line 係線嘅顏色，text 係文字用嘅深色版 */
+const JOB_COLORS=[
+  {line:'#d4903a',text:'#b06a1f'},
+  {line:'#9a6a4a',text:'#8a5a3a'},
+  {line:'#8e8a80',text:'#6a665d'},
+  {line:'#b4522d',text:'#b4522d'},
+  {line:'#6f7d63',text:'#5a6a50'}
+];
+function jobColorAt(i){return JOB_COLORS[((i%JOB_COLORS.length)+JOB_COLORS.length)%JOB_COLORS.length];}
+function jobColorIn(series,jobId){
+  const i=series&&series.jobs?series.jobs.findIndex(j=>j.id===jobId):-1;
+  return i<0?null:jobColorAt(i);
+}
+function incomeChartHTML(){
+  const s=monthlyIncomeSeries();
+  if(!s.months.length) return '<div class="empty">未有收入資料：喺月曆加返「工作」項目（時薪工要填時間，項目工要填金額），計完就會見到走勢。</div>';
+  const W=720,H=280,L=52,R=18,T=30,B=40;
+  const iw=W-L-R, ih=H-T-B;
+  const n=s.months.length;
+  const ymax=niceCeil(s.max);
+  const x=i=>n===1?L+iw/2:L+iw*i/(n-1);
+  const yy=v=>T+ih-(v/ymax)*ih;
+  let svg='';
+  const TICKS=4;
+  for(let k=0;k<=TICKS;k++){
+    const v=ymax*k/TICKS; const py=yy(v);
+    svg+='<line x1="'+L+'" y1="'+py.toFixed(1)+'" x2="'+(W-R)+'" y2="'+py.toFixed(1)+'" stroke="'+(k===0?'#1b1b1b':'#c6c3ba')+'" stroke-width="'+(k===0?1.2:1)+'"'+(k===0?'':' stroke-dasharray="3 4"')+'/>';
+    svg+='<text x="'+(L-8)+'" y="'+(py+3.5).toFixed(1)+'" text-anchor="end" class="c-ax">'+esc(compactMoney(v))+'</text>';
+  }
+  s.months.forEach((mo,i)=>{
+    svg+='<text x="'+x(i).toFixed(1)+'" y="'+(H-B+20)+'" text-anchor="middle" class="c-ax">'+String(mo.y).slice(2)+'/'+mo.m+'</text>';
+  });
+  s.jobs.forEach((j,ji)=>{
+    const col=jobColorAt(ji).line;
+    const pts=s.months.map((mo,i)=>[x(i),yy(mo.jobs[j.id]||0)]);
+    if(n>1) svg+='<polyline fill="none" stroke="'+col+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')+'"/>';
+    pts.forEach(p=>{svg+='<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="3.2" fill="'+col+'" stroke="#efede8" stroke-width="1.2"/>';});
+  });
+  const tp=s.months.map((mo,i)=>[x(i),yy(mo.total)]);
+  if(n>1) svg+='<polyline fill="none" stroke="#171717" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" points="'+tp.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')+'"/>';
+  tp.forEach((p,i)=>{
+    svg+='<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="4.2" fill="#171717" stroke="#efede8" stroke-width="1.5"/>';
+    svg+='<text x="'+p[0].toFixed(1)+'" y="'+(p[1]-10).toFixed(1)+'" text-anchor="middle" class="c-val">'+esc(compactMoney(s.months[i].total))+'</text>';
+  });
+  const grand=Math.round(s.months.reduce((a,mo)=>a+mo.total,0)*100)/100;
+  const legend='<div class="chart-legend">'+
+    s.jobs.map((j,ji)=>{const col=jobColorAt(ji); return '<span class="cl-item" style="color:'+col.text+'"><i style="background:'+col.line+'"></i><span class="cl-name">'+esc(j.name)+(j.project?'（項目）':'')+'</span><b>'+money(j.total)+'</b></span>';}).join('')+
+    '<span class="cl-item cl-total"><i></i><span class="cl-name">TOTAL</span><b>'+money(grand)+'</b></span>'+
+  '</div>';
+  return '<div class="chart-wrap">'+
+    '<div class="chart-scroll"><svg class="income-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="每月收入折線圖：'+esc(s.months.map(mo=>mo.y+'年'+mo.m+'月 '+money(mo.total)).join('，'))+'">'+svg+'</svg></div>'+
+    legend+
+    '<p class="hint chart-note">每個點係嗰個月嘅收入；每條有色線係一份工，黑色粗線係 TOTAL（各份工合計）。圖例每個名後面嘅數係嗰份工喺呢段時間嘅 TOTAL，TOTAL 就係全部加埋。最多顯示最近 12 個月。</p>'+
+  '</div>';
+}
+function incomeResultHTML(){
+  const res=ui.income.result;
+  if(!res) return '<div class="income-empty hint">撳「計算本月收入」，就會按本月嘅工作項目計出收入，下面再畫埋每月收入折線圖。</div>';
+  if(res.y!==ui.y||res.m!==ui.m) return '<div class="income-empty hint">已經轉咗月份，撳「計算本月收入」計'+(ui.m+1)+'月收入。</div>';
+  const stale=res.sig!==incomeSig();
+  const series=monthlyIncomeSeries();
+  const colorStyle=(jobId)=>{const col=jobColorIn(series,jobId); return col?' style="color:'+col.text+'"':'';};
+  const groups=res.groups.filter(g=>g.count>0);
+  const groupHTML=groups.length?groups.map(g=>{
+    const st=colorStyle(g.id);
+    return '<div class="jrow">'+
+      '<span class="j-name"'+st+'>'+esc(g.name)+'</span>'+
+      '<span class="j-wage">'+(g.type==='project'?'項目計':money(g.wage)+'/小時')+'</span>'+
+      '<span class="j-hrs">'+(g.type==='project'?g.count+' 個項目':fmtHrs(g.hours)+' · '+g.count+' 更')+'</span>'+
+      '<span class="j-amt"'+st+'>'+money(g.amount)+'</span>'+
+    '</div>';
+  }).join(''):'<div class="empty">本月未有計到錢嘅工作項目。</div>';
+  const unHTML=res.unassigned.count?
+    '<div class="jrow unassigned">'+
+      '<span class="j-name">未指定工作</span>'+
+      '<span class="j-wage">—</span>'+
+      '<span class="j-hrs">'+fmtHrs(res.unassigned.hours)+' · '+res.unassigned.count+' 更</span>'+
+      '<span class="j-amt">未計錢</span>'+
+    '</div>'+
+    '<p class="hint">呢啲更未指定係邊份工，所以冇計入收入；去月曆逐個編輯揀返工作就得。</p>':'';
+  const rows=res.rows.length?res.rows.map(r=>{
+    const d=parseDateKey(r.date);
+    const st=colorStyle(r.jobId);
+    return '<div class="brow">'+
+      '<span class="b-date">'+(d.getMonth()+1)+'月'+d.getDate()+'日（'+WD[d.getDay()]+'）</span>'+
+      '<span class="b-name">'+esc(r.title)+'</span>'+
+      '<span class="b-job"'+st+'>'+esc(r.jobName)+'</span>'+
+      '<span class="b-time">'+(r.start?r.start+'–'+r.end:'')+'</span>'+
+      '<span class="b-hrs">'+(r.project?'項目':fmtHrs(r.hours))+'</span>'+
+      '<span class="b-amt"'+st+'>'+money(r.amount)+'</span>'+
+    '</div>';
+  }).join(''):'<div class="empty">本月未有工作項目。</div>';
+  return '<div class="result'+(stale?' stale':'')+'">'+
+    '<div class="result-label">'+(res.m+1)+'月預計收入（各份工合計）'+(stale?'（資料已更新，再撳一次「計算本月收入」）':'')+'</div>'+
+    '<div class="money">'+money(res.total)+'</div>'+
+    '<div class="stats">'+
+      '<div class="stat"><span>總工時（時薪工）</span><b>'+fmtHrs(res.totalHours)+'</b></div>'+
+      '<div class="stat"><span>工作項目</span><b>'+res.count+' 項</b></div>'+
+      '<div class="stat"><span>有收入嘅工作</span><b>'+groups.length+' 份</b></div>'+
+    '</div>'+
+    '<div class="section-title">按工作計</div>'+
+    '<div class="job-break">'+groupHTML+unHTML+'</div>'+
+    '<div class="section-title">計算明細</div>'+
+    '<div class="break-list">'+rows+'</div>'+
+    '<div class="section-title">每月收入走勢</div>'+
+    incomeChartHTML()+
+  '</div>';
+}
+function incomeHTML(){
+  const y=ui.y,m=ui.m;
+  const jobs=state.jobs.length?state.jobs.map(j=>{
+    const proj=jobIsProject(j);
+    return '<div class="job-edit">'+
+      '<input class="inp" type="text" maxlength="30" placeholder="工作名稱（例如：餐廳 / 補習）" value="'+esc(j.name)+'" data-job-id="'+esc(j.id)+'" data-job-field="name" aria-label="工作名稱">'+
+      '<select class="inp inp-sm job-type" data-job-id="'+esc(j.id)+'" data-job-field="type" aria-label="計法">'+
+        '<option value="hourly"'+(!proj?' selected':'')+'>時薪</option>'+
+        '<option value="project"'+(proj?' selected':'')+'>項目</option>'+
+      '</select>'+
+      (proj
+        ?'<div class="proj-note">逐個項目填金額</div>'
+        :'<div class="wage-wrap"><span class="cur">HK$</span><input class="inp wage-inp" type="number" min="0" step="0.5" inputmode="decimal" value="'+esc(j.wage)+'" data-job-id="'+esc(j.id)+'" data-job-field="wage" aria-label="時薪"></div>')+
+      '<button type="button" class="link-btn danger" data-action="delete-job" data-job-id="'+esc(j.id)+'">刪除</button>'+
+    '</div>';
+  }).join(''):'<div class="empty">未有任何工作，撳下面「新增工作」。</div>';
+  return '<section class="card">'+
+    '<div class="view-head view-head-end">'+
+      '<div class="cal-nav">'+
+        '<span class="period">'+y+'年'+(m+1)+'月</span>'+
+        '<button type="button" class="nav-btn" data-action="nav" data-dir="-1" aria-label="上個月">‹</button>'+
+        '<button type="button" class="nav-btn" data-action="nav" data-dir="1" aria-label="下個月">›</button>'+
+      '</div>'+
+    '</div>'+
+    '<div class="section-title" style="margin-top:0">工作同計法</div>'+
+    '<div class="job-list">'+jobs+'</div>'+
+    '<button type="button" class="btn ghost btn-sm" data-action="add-job">＋ 新增工作</button>'+
+    '<p class="hint" style="margin-top:8px">每份工揀「時薪」或者「項目」計法：「時薪」填時薪，喺月曆加工作要填開始、結束時間；「項目」（例如 FREELANCE）就逐個項目填一個金額。收入會分開計再合計。</p>'+
+    '<div class="divider"></div>'+
+    '<div class="income-top">'+
+      '<button type="button" class="btn calc-btn" data-action="calc-income">計算本月收入</button>'+
+      '<span class="hint">只計類型係「工作」嘅項目：時薪工按工時 × 時薪，項目工按項目金額。</span>'+
+    '</div>'+
+    incomeResultHTML()+
+  '</section>';
+}
+
+/* ================= 主渲染 ================= */
+function render(){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===ui.view));
+  const main=document.getElementById('main');
+  if(ui.view==='calendar'){
+    main.className='view-calendar';
+    const animateOpen=ui.dayOpen&&!drawerWasOpen;
+    main.innerHTML=calendarHTML()+
+      '<div class="drawer-backdrop'+((ui.dayOpen&&!animateOpen)?' show':'')+'" data-action="close-day"></div>'+
+      dayPanelHTML();
+    if(animateOpen){
+      const dr=document.querySelector('.day-panel.drawer');
+      const bd=document.querySelector('.drawer-backdrop');
+      if(dr){ void dr.offsetWidth; dr.classList.add('open'); }
+      if(bd){ void bd.offsetWidth; bd.classList.add('show'); }
+    }
+    drawerWasOpen=ui.dayOpen;
+    document.body.classList.toggle('drawer-open',!!ui.dayOpen);
+  }else if(ui.view==='work'){
+    document.body.classList.remove('drawer-open');
+    main.className='view-single';
+    main.innerHTML=workTabsHTML()+(ui.workTab==='income'?incomeHTML():rosterHTML());
+  }else{
+    document.body.classList.remove('drawer-open');
+    main.className='view-single';
+    main.innerHTML=rosterHTML();
+  }
+  renderModal();
+}
+/* 「工作」主頁入面嘅兩個分頁：更表／收入 */
+function workTabsHTML(){
+  const cur=ui.workTab==='income'?'income':'roster';
+  return '<div class="subtabs" role="tablist" aria-label="工作分頁">'+
+    '<button type="button" class="subtab'+(cur==='roster'?' active':'')+'" role="tab" aria-selected="'+(cur==='roster'?'true':'false')+'" data-action="work-tab" data-sub="roster">更表</button>'+
+    '<button type="button" class="subtab'+(cur==='income'?' active':'')+'" role="tab" aria-selected="'+(cur==='income'?'true':'false')+'" data-action="work-tab" data-sub="income">收入</button>'+
+  '</div>';
+}
+function backupModalHTML(){
+  const at=lastBackupAt();
+  const when=at?new Date(at).toLocaleString('zh-HK',{hour12:false}):'未有';
+  return '<div class="modal-backdrop" data-action="backup-close">'+
+    '<div class="modal" role="dialog" aria-modal="true" aria-label="備份">'+
+      '<h3>備份</h3>'+
+      '<div class="sub">每次改動都會自動留低最近 5 個快照喺呢個瀏覽器；主資料壞咗，下次打開會自動用返最新快照。<br>最後自動備份：'+esc(when)+'</div>'+
+      '<div class="backup-actions">'+
+        '<button type="button" class="btn" data-action="export-backup">匯出備份檔案</button>'+
+        '<label class="btn ghost file-btn">匯入備份檔案<input type="file" id="import-file" accept=".json,application/json"></label>'+
+      '</div>'+
+      '<p class="hint" style="margin-top:12px">iPhone：撳「匯出備份檔案」會存去「檔案」App（或「下載項目」），之後喺「檔案」揀返個 JSON 就可以匯入。換電話或者清咗瀏覽器資料都用得返。</p>'+
+      '<div class="modal-actions"><button type="button" class="btn ghost" data-action="backup-close">關閉</button></div>'+
+    '</div>'+
+  '</div>';
+}
+function exportBackup(){
+  const data={app:'muji-cal',version:2,exportedAt:new Date().toISOString(),data:payload()};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const d=new Date();
+  const a=document.createElement('a');
+  a.href=url;
+  a.download='月曆備份-'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes())+'.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+  toast('已匯出備份');
+}
+function askConfirm(opts){
+  opts=opts||{};
+  ui.confirmBox={title:opts.title||'確定？',msg:opts.msg||'',yes:opts.yes||'確定',kind:opts.kind||'',id:opts.id||'',payload:opts.payload};
+  renderModal();
+  const b=document.querySelector('#modal-root [data-action="confirm-ok"]');
+  if(b&&b.focus) try{b.focus();}catch(e){}
+}
+function importBackupText(text){
+  try{
+    const p=JSON.parse(String(text||''));
+    const raw=(p&&p.data)?p.data:p;
+    const s=normalizeState(raw);
+    if(!s) throw new Error('bad');
+    askConfirm({kind:'import',payload:s,title:'匯入備份？',msg:'匯入備份會取代現有嘅 '+state.events.length+' 個項目同工作設定，確定？',yes:'匯入'});
+    return false;
+  }catch(e){
+    toast('匯入失敗：呢個檔案唔似係月曆備份。');
+    return false;
+  }
+}
+function doImportState(s){
+  state=s;
+  ui.editingId=null; ui.dup=null; ui.income.result=null; ui.roster.msg=null; ui.backupOpen=false;
+  if(!jobById(ui.roster.jobId)||jobIsProject(jobById(ui.roster.jobId))) ui.roster.jobId=firstHourlyJobId();
+  if(!jobById(ui.roster.builder.jobId)||jobIsProject(jobById(ui.roster.builder.jobId))) ui.roster.builder.jobId=firstHourlyJobId();
+  save(); render(); toast('已匯入 '+state.events.length+' 個項目');
+}
+function importBackupFile(file){
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=function(){importBackupText(reader.result);};
+  reader.readAsText(file);
+}
+function renderModal(){
+  const root=document.getElementById('modal-root');
+  if(ui.confirmBox){
+    const c=ui.confirmBox;
+    root.innerHTML='<div class="modal-backdrop" data-action="confirm-cancel">'+
+      '<div class="modal confirm-modal" role="alertdialog" aria-modal="true" aria-label="'+esc(c.title)+'">'+
+        '<h3>'+esc(c.title)+'</h3>'+
+        '<div class="sub">'+esc(c.msg)+'</div>'+
+        '<div class="modal-actions">'+
+          '<button type="button" class="btn ghost" data-action="confirm-cancel">取消</button>'+
+          '<button type="button" class="btn danger-btn" data-action="confirm-ok">'+esc(c.yes)+'</button>'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+    return;
+  }
+  if(ui.backupOpen){root.innerHTML=backupModalHTML(); return;}
+  if(!ui.dup){root.innerHTML=''; return;}
+  const ev=state.events.find(e=>e.id===ui.dup.id);
+  if(!ev){ui.dup=null; root.innerHTML=''; return;}
+  const count=[...ui.dup.selected].filter(k=>k!==ev.date).length;
+  root.innerHTML='<div class="modal-backdrop" data-action="dup-cancel">'+
+    '<div class="modal" role="dialog" aria-modal="true" aria-label="複製項目">'+
+      '<h3>複製「'+esc(displayTitle(ev))+'」</h3>'+
+      '<div class="sub">揀選要複製到嘅日子，可以跨月；原本嗰日會自動略過。撳星期幾可以一次過揀晒。</div>'+
+      pickerHTML(ui.dup,'dup')+
+      '<div class="modal-actions">'+
+        '<span class="modal-count">已揀 '+count+' 日</span>'+
+        '<button type="button" class="btn ghost" data-action="dup-cancel">取消</button>'+
+        '<button type="button" class="btn" data-action="dup-confirm"'+(count?'':' disabled')+'>複製</button>'+
+      '</div>'+
+    '</div>'+
+  '</div>';
+}
+
+/* ================= 操作 ================= */
+let toastTimer=null;
+function toast(msg){
+  let el=document.querySelector('.toast');
+  if(!el){el=document.createElement('div'); el.className='toast'; document.body.appendChild(el);}
+  el.textContent=msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{el.classList.remove('show');},2000);
+}
+function setMonth(y,m){
+  const d=new Date(y,m,1);
+  ui.y=d.getFullYear(); ui.m=d.getMonth();
+  ui.dup=null;
+  const pk=ui.roster.builder.picker;
+  pk.y=ui.y; pk.m=ui.m; pk.selected.clear();
+}
+function closeDay(){
+  if(!ui.dayOpen) return;
+  ui.dayOpen=false; drawerWasOpen=false;
+  const dr=document.querySelector('.day-panel.drawer');
+  const bd=document.querySelector('.drawer-backdrop');
+  if(dr) dr.classList.remove('open');
+  if(bd) bd.classList.remove('show');
+  document.body.classList.remove('drawer-open');
+  setTimeout(function(){ if(!ui.dayOpen) render(); },300);
+}
+function getPicker(which){
+  if(which==='dup') return ui.dup;
+  if(which==='builder') return ui.roster.builder.picker;
+  return null;
+}
+function setColorRadio(id){
+  const r=document.querySelector('#entry-form input[name="color"][value="'+id+'"]');
+  if(r) r.checked=true;
+}
+function setRosterMsg(ok,html){ui.roster.msg={ok:!!ok,html};}
+
+function submitEntry(form){
+  const fd=new FormData(form);
+  const msgEl=document.getElementById('form-msg');
+  const fail=t=>{if(msgEl) msgEl.textContent=t;};
+  const title=String(fd.get('title')||'').trim();
+  if(!title){fail('請輸入標題'); return;}
+  const type=TYPE_ORDER.includes(fd.get('type'))?fd.get('type'):'task';
+  const colorEl=COLORS.find(c=>c.id===fd.get('color'));
+  const color=colorEl?colorEl.id:TYPE_DEFAULT_COLOR[type];
+  const jobRaw=String(fd.get('job')||'');
+  const jobId=(type==='shift'&&jobById(jobRaw))?jobRaw:null;
+  const proj=type==='shift'&&jobIsProject(jobById(jobId));
+  let start='', end='', breakMin=0, hours=null, amount=0;
+  if(proj){
+    const rawAmt=String(fd.get('amount')||'').trim();
+    const a=parseFloat(rawAmt);
+    if(rawAmt===''||!Number.isFinite(a)||a<0){fail('請輸入項目金額'); return;}
+    amount=Math.round(a*100)/100;
+  }else{
+    const rawStart=String(fd.get('start')||'').trim();
+    const rawEnd=String(fd.get('end')||'').trim();
+    start=normTime(rawStart); end=normTime(rawEnd);
+    if(rawStart&&!start){fail('開始時間格式唔啱'); return;}
+    if(rawEnd&&!end){fail('結束時間格式唔啱'); return;}
+    if((start&&!end)||(!start&&end)){fail('開始同結束時間要一齊填'); return;}
+    breakMin=parseInt(fd.get('breakMin')||'0',10);
+    if(!Number.isFinite(breakMin)||breakMin<0) breakMin=0;
+    breakMin=Math.min(breakMin,600);
+    hours=(start&&end)?computeHours(start,end,breakMin):null;
+  }
+
+  if(ui.editingId){
+    const ev=state.events.find(e=>e.id===ui.editingId);
+    if(ev){
+      ev.title=title; ev.type=type; ev.color=color;
+      ev.start=start; ev.end=end; ev.breakMin=breakMin; ev.hours=hours;
+      ev.amount=amount;
+      ev.jobId=jobId;
+      ev.done=(type==='task')?!!ev.done:false;
+    }
+    ui.editingId=null; ui.addOpen=false;
+    save(); render(); toast('已更新');
+  }else{
+    state.events.push({id:uid(),date:ui.selected,title,type,color,start,end,breakMin,hours,amount,source:'manual',jobId,done:false});
+    ui.addOpen=false;
+    save(); render(); toast('已加入');
+  }
+}
+/* 新增／編輯表單：揀咗項目工就顯示「項目金額」，否則顯示時間欄 */
+function entryFormIsProject(){
+  const typeEl=document.getElementById('f-type');
+  const jobEl=document.getElementById('f-job');
+  if(!typeEl||!jobEl) return false;
+  if(typeEl.value!=='shift') return false;
+  return jobIsProject(jobById(jobEl.value));
+}
+function syncEntryForm(){
+  const proj=entryFormIsProject();
+  const row3=document.getElementById('f-row3');
+  const amt=document.getElementById('f-amount-field');
+  if(row3) row3.style.display=proj?'none':'';
+  if(amt) amt.style.display=proj?'':'none';
+}
+
+function submitRosterForm(form){
+  const fd=new FormData(form);
+  const text=String(fd.get('text')||'');
+  ui.roster.text=text;
+  const weekdayFmt=isWeekdayRoster(text);
+  const rosterJob=(jobById(ui.roster.jobId)&&!jobIsProject(jobById(ui.roster.jobId)))?ui.roster.jobId:null;
+  const rosterJobName=rosterJob?(String((jobById(rosterJob)||{}).name||'').trim()||'工作'):'';
+  const parsed=weekdayFmt
+    ?parseWeekdayRoster(text,ui.y,ui.m,{me:ui.roster.me,defStart:ui.roster.defStart,defEnd:ui.roster.defEnd,defBreak:ui.roster.defBreak,jobName:rosterJobName})
+    :parseRoster(text,ui.y,ui.m);
+  if(!parsed.entries.length&&!parsed.errors.length){
+    if(weekdayFmt&&parsed.skipped){
+      setRosterMsg(false,'呢份更表搵唔到「'+esc(ui.roster.me)+'」嘅日子，請檢查「我嘅名」有冇打錯（共略過 '+parsed.skipped+' 行）。');
+    }else{
+      setRosterMsg(false,'未有任何可寫入嘅更，請參考上面嘅格式。');
+    }
+    render(); return;
+  }
+  if(ui.roster.clear){
+    const months={};
+    parsed.entries.forEach(e=>{months[String(e.date).slice(0,7)]=true;});
+    state.events=state.events.filter(e=>!(e.type==='shift'&&e.source==='roster'&&months[String(e.date).slice(0,7)]));
+  }
+  parsed.entries.forEach(en=>{
+    const t=(rosterJobName&&String(en.title||'')==='更')?rosterJobName:en.title;
+    state.events.push({id:uid(),date:en.date,title:t,type:'shift',color:ui.roster.color,start:en.start,end:en.end,breakMin:en.breakMin,hours:en.hours,source:'roster',jobId:rosterJob});
+  });
+  save();
+  const curPrefix=ui.y+'-'+pad(ui.m+1);
+  if(parsed.entries.length&&!parsed.entries.some(e=>String(e.date).slice(0,7)===curPrefix)){
+    const d0=parseDateKey(parsed.entries[0].date);
+    setMonth(d0.getFullYear(),d0.getMonth());
+  }
+  const counts={};
+  parsed.entries.forEach(e=>{const k=String(e.date).slice(0,7); counts[k]=(counts[k]||0)+1;});
+  const parts=Object.keys(counts).sort().map(k=>{
+    const p=k.split('-').map(Number);
+    return p[0]+'年'+p[1]+'月 '+counts[k]+' 日';
+  });
+  let html='已寫入 '+parsed.entries.length+' 日更'+(parts.length?'（'+parts.join('、')+'）':'')+'。';
+  if(parsed.skipped) html+=' 略過咗 '+parsed.skipped+' 行其他人嘅日子。';
+  if(weekdayFmt&&!parsed.entries.some(e=>e.start&&e.end)) html+='<br>提示：預設時段未填，所以呢批更未有工時；可以填返預設時段再寫入，或者逐個編輯補時間。';
+  if(parsed.errors.length){
+    html+='<br>有 '+parsed.errors.length+' 行睇唔明：<br>'+parsed.errors.map(esc).join('<br>');
+    setRosterMsg(parsed.entries.length>0,html);
+  }else{
+    setRosterMsg(true,html);
+  }
+  render();
+}
+
+function submitBuilderForm(){
+  const b=ui.roster.builder;
+  const builderJob=jobById(b.jobId)?b.jobId:null;
+  const builderJobName=builderJob?(String((jobById(builderJob)||{}).name||'').trim()||'工作'):'';
+  const name=String(b.name||'').trim()||builderJobName||'更';
+  const start=normTime(b.start), end=normTime(b.end);
+  let breakMin=parseInt(b.breakMin||'0',10);
+  if(!Number.isFinite(breakMin)||breakMin<0) breakMin=0;
+  breakMin=Math.min(breakMin,600);
+  const dates=[...b.picker.selected].sort();
+  if(!dates.length){setRosterMsg(false,'請先喺月曆揀要加入嘅日子。'); render(); return;}
+  if(!start||!end){setRosterMsg(false,'請填好開始同結束時間。'); render(); return;}
+  const hours=computeHours(start,end,breakMin);
+  dates.forEach(date=>{
+    state.events.push({id:uid(),date,title:name,type:'shift',color:ui.roster.color,start,end,breakMin,hours,source:'roster',jobId:builderJob});
+  });
+  save();
+  b.picker.selected.clear();
+  setRosterMsg(true,'已加入 '+dates.length+' 日「'+esc(name)+'」更（'+start+'–'+end+'）。');
+  render();
+}
+
+function openDup(id){
+  const ev=state.events.find(e=>e.id===id);
+  if(!ev) return;
+  ui.dup={id,y:ui.y,m:ui.m,selected:new Set()};
+  render();
+}
+function confirmDup(){
+  const dup=ui.dup; if(!dup) return;
+  const ev=state.events.find(e=>e.id===dup.id);
+  if(!ev){ui.dup=null; render(); return;}
+  const dates=[...dup.selected].filter(k=>k!==ev.date).sort();
+  if(!dates.length){toast('請先揀日子'); return;}
+  dates.forEach(date=>{state.events.push(Object.assign({},ev,{id:uid(),date,done:ev.type==='task'?false:ev.done}));});
+  save();
+  ui.dup=null; render();
+  toast('已複製到 '+dates.length+' 日');
+}
+function toggleWeekday(ps,wd){
+  const days=[];
+  const dim=new Date(ps.y,ps.m+1,0).getDate();
+  for(let d=1;d<=dim;d++){
+    const dt=new Date(ps.y,ps.m,d);
+    if(dt.getDay()===wd) days.push(ymd(dt));
+  }
+  if(!days.length) return;
+  if(days.every(k=>ps.selected.has(k))) days.forEach(k=>ps.selected.delete(k));
+  else days.forEach(k=>ps.selected.add(k));
+}
+function deleteEntry(id){
+  const ev=state.events.find(e=>e.id===id);
+  if(!ev) return;
+  askConfirm({kind:'delete-entry',id,title:'刪除項目？',msg:'刪除「'+displayTitle(ev)+'」？刪除咗就還原唔到。',yes:'刪除'});
+}
+function doDeleteEntry(id){
+  state.events=state.events.filter(e=>e.id!==id);
+  if(ui.editingId===id) ui.editingId=null;
+  if(ui.dup&&ui.dup.id===id) ui.dup=null;
+  save(); render(); toast('已刪除');
+}
+function calcIncome(){
+  const list=monthShifts(ui.y,ui.m);
+  const rows=list.map(e=>{
+    const job=jobById(e.jobId);
+    const proj=jobIsProject(job);
+    const h=proj?0:(e.hours!=null?e.hours:0);
+    const wage=(job&&!proj)?Math.max(0,Number(job.wage)||0):0;
+    const amount=proj?Math.round(Math.max(0,Number(e.amount)||0)*100)/100:Math.round(h*wage*100)/100;
+    return {date:e.date,title:e.title,start:e.start||'',end:e.end||'',hours:h,jobId:job?job.id:'',jobName:job?(job.name||'（未命名）'):'未指定',wage,project:proj,amount};
+  });
+  const groups=state.jobs.map(j=>{
+    const rs=rows.filter(r=>r.jobId===j.id);
+    const hours=Math.round(rs.reduce((s,r)=>s+r.hours,0)*100)/100;
+    const amount=Math.round(rs.reduce((s,r)=>s+r.amount,0)*100)/100;
+    return {id:j.id,name:j.name||'（未命名）',wage:Math.max(0,Number(j.wage)||0),type:jobIsProject(j)?'project':'hourly',hours,amount,count:rs.length};
+  });
+  const un=rows.filter(r=>!r.jobId);
+  const unassigned={hours:Math.round(un.reduce((s,r)=>s+r.hours,0)*100)/100,count:un.length};
+  const totalHours=Math.round(rows.reduce((s,r)=>s+r.hours,0)*100)/100;
+  const total=Math.round(groups.reduce((s,g)=>s+g.amount,0)*100)/100;
+  ui.income.result={y:ui.y,m:ui.m,totalHours,total,count:list.length,rows,groups,unassigned,sig:incomeSig()};
+  render();
+}
+function addJob(){
+  state.jobs.push({id:uid(),name:'工作 '+(state.jobs.length+1),wage:60,type:'hourly'});
+  if(!jobById(ui.roster.jobId)) ui.roster.jobId=state.jobs[state.jobs.length-1].id;
+  if(!jobById(ui.roster.builder.jobId)) ui.roster.builder.jobId=state.jobs[state.jobs.length-1].id;
+  save(); render(); toast('已新增工作');
+}
+function deleteJob(id){
+  const j=jobById(id); if(!j) return;
+  askConfirm({kind:'delete-job',id,title:'刪除工作？',msg:'刪除工作「'+(j.name||'未命名')+'」？屬於呢份工嘅更會變成「未指定工作」。',yes:'刪除'});
+}
+function doDeleteJob(id){
+  if(!jobById(id)) return;
+  state.jobs=state.jobs.filter(x=>x.id!==id);
+  if(!jobById(ui.roster.jobId)||jobIsProject(jobById(ui.roster.jobId))) ui.roster.jobId=firstHourlyJobId();
+  if(!jobById(ui.roster.builder.jobId)||jobIsProject(jobById(ui.roster.builder.jobId))) ui.roster.builder.jobId=firstHourlyJobId();
+  save(); render(); toast('已刪除工作');
+}
+
+/* ================= 事件 ================= */
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-action]');
+  if(!el) return;
+  const act=el.dataset.action;
+  if((act==='dup-cancel'||act==='backup-close'||act==='confirm-cancel')&&el.classList.contains('modal-backdrop')&&e.target!==el) return;
+  if(act==='close-day'&&el.classList.contains('drawer-backdrop')&&e.target!==el) return;
+  switch(act){
+    case 'confirm-cancel':
+      ui.confirmBox=null; renderModal(); break;
+    case 'confirm-ok':{
+      const cb=ui.confirmBox; ui.confirmBox=null; renderModal();
+      if(!cb) break;
+      if(cb.kind==='delete-job') doDeleteJob(cb.id);
+      else if(cb.kind==='delete-entry') doDeleteEntry(cb.id);
+      else if(cb.kind==='import') doImportState(cb.payload);
+      break;
+    }
+    case 'tab':
+      ui.view=el.dataset.tab; ui.editingId=null; ui.dup=null; ui.backupOpen=false;
+      ui.dayOpen=false; drawerWasOpen=false; ui.addOpen=false;
+      render(); break;
+    case 'work-tab':
+      ui.workTab=el.dataset.sub==='income'?'income':'roster';
+      render(); break;
+    case 'close-day':
+      closeDay(); break;
+    case 'toggle-add':
+      ui.addOpen=!ui.addOpen;
+      if(!ui.addOpen) ui.editingId=null;
+      render(); break;
+    case 'open-backup':
+      ui.backupOpen=true; renderModal(); break;
+    case 'backup-close':
+      ui.backupOpen=false; renderModal(); break;
+    case 'export-backup':
+      exportBackup(); break;
+    case 'add-job':
+      addJob(); break;
+    case 'delete-job':
+      deleteJob(el.dataset.jobId); break;
+    case 'nav':{
+      const dir=Number(el.dataset.dir)||1;
+      ui.dayOpen=false; drawerWasOpen=false; ui.addOpen=false; ui.editingId=null;
+      setMonth(ui.y,ui.m+dir);
+      render(); break;
+    }
+    case 'nav-today':{
+      const t=todayDate();
+      ui.dayOpen=false; drawerWasOpen=false; ui.addOpen=false;
+      setMonth(t.getFullYear(),t.getMonth());
+      ui.selected=TODAY_KEY; ui.editingId=null; render(); break;
+    }
+    case 'select-day':{
+      const key=el.dataset.date;
+      const d=parseDateKey(key);
+      if(d.getFullYear()!==ui.y||d.getMonth()!==ui.m) setMonth(d.getFullYear(),d.getMonth());
+      ui.selected=key; ui.editingId=null; ui.addOpen=false; ui.dayOpen=true; render();
+      break;
+    }
+    case 'toggle-done':{
+      const ev=state.events.find(e=>e.id===el.dataset.id);
+      if(ev&&ev.type==='task'){ev.done=!ev.done; save(); render();}
+      break;
+    }
+    case 'edit-entry':{
+      ui.editingId=el.dataset.id; ui.addOpen=true; render();
+      const inp=document.getElementById('f-title');
+      if(inp){inp.focus(); inp.scrollIntoView({block:'nearest'});}
+      break;
+    }
+    case 'cancel-edit':
+      ui.editingId=null; ui.addOpen=false; render(); break;
+    case 'delete-entry':
+      deleteEntry(el.dataset.id); break;
+    case 'dup-entry':
+      openDup(el.dataset.id); break;
+    case 'dup-cancel':
+      ui.dup=null; render(); break;
+    case 'dup-confirm':
+      confirmDup(); break;
+    case 'picker-nav':{
+      const ps=getPicker(el.dataset.which); if(!ps) break;
+      const d=new Date(ps.y,ps.m+(Number(el.dataset.dir)||1),1);
+      ps.y=d.getFullYear(); ps.m=d.getMonth(); render(); break;
+    }
+    case 'picker-toggle':{
+      const ps=getPicker(el.dataset.which); if(!ps) break;
+      const key=el.dataset.date;
+      if(ps.selected.has(key)) ps.selected.delete(key); else ps.selected.add(key);
+      render(); break;
+    }
+    case 'picker-weekday':{
+      const ps=getPicker(el.dataset.which); if(!ps) break;
+      toggleWeekday(ps,Number(el.dataset.wd)); render(); break;
+    }
+    case 'calc-income':
+      calcIncome(); break;
+    default: break;
+  }
+});
+
+document.addEventListener('submit',e=>{
+  if(e.target.id==='entry-form'){e.preventDefault(); submitEntry(e.target);}
+  else if(e.target.id==='roster-form'){e.preventDefault(); submitRosterForm(e.target);}
+  else if(e.target.id==='builder-form'){e.preventDefault(); submitBuilderForm();}
+});
+
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='import-file'){
+    const f=t.files&&t.files[0];
+    t.value='';
+    importBackupFile(f);
+    return;
+  }
+  if(t.name==='roster-color'){ui.roster.color=t.value;}
+  else if(t.id==='roster-clear'){ui.roster.clear=!!t.checked;}
+  else if(t.id==='roster-job'){ui.roster.jobId=t.value;}
+  else if(t.id==='b-job'){ui.roster.builder.jobId=t.value;}
+  else if(t.id==='f-type'){
+    if(!ui.editingId) setColorRadio(TYPE_DEFAULT_COLOR[t.value]||'ink');
+    syncEntryForm();
+  }
+  else if(t.id==='f-job'){syncEntryForm();}
+  else if(t.getAttribute&&t.getAttribute('data-job-field')==='type'){
+    const j=jobById(t.getAttribute('data-job-id'));
+    if(j){
+      j.type=t.value==='project'?'project':'hourly';
+      if(!jobById(ui.roster.jobId)||jobIsProject(jobById(ui.roster.jobId))) ui.roster.jobId=firstHourlyJobId();
+      if(!jobById(ui.roster.builder.jobId)||jobIsProject(jobById(ui.roster.builder.jobId))) ui.roster.builder.jobId=firstHourlyJobId();
+      save(); render();
+      toast('「'+(j.name||'未命名')+'」而家係'+(j.type==='project'?'項目計':'時薪計'));
+    }
+  }
+});
+
+document.addEventListener('input',e=>{
+  const t=e.target;
+  const jid=t.getAttribute&&t.getAttribute('data-job-id');
+  const jfield=t.getAttribute&&t.getAttribute('data-job-field');
+  if(jid&&(jfield==='name'||jfield==='wage')){
+    const j=jobById(jid);
+    if(j){
+      if(jfield==='name') j.name=t.value;
+      else j.wage=Math.max(0,parseFloat(t.value)||0);
+      save();
+    }
+    return;
+  }
+  if(t.id==='roster-text'){
+    ui.roster.text=t.value;
+  }else if(t.id==='roster-me'){
+    ui.roster.me=t.value;
+  }else if(t.id==='roster-def-start'){
+    ui.roster.defStart=t.value;
+  }else if(t.id==='roster-def-end'){
+    ui.roster.defEnd=t.value;
+  }else if(t.id==='roster-def-break'){
+    ui.roster.defBreak=t.value;
+  }else if(t.id==='b-name'){
+    ui.roster.builder.name=t.value;
+  }else if(t.id==='b-start'){
+    ui.roster.builder.start=t.value;
+  }else if(t.id==='b-end'){
+    ui.roster.builder.end=t.value;
+  }else if(t.id==='b-break'){
+    ui.roster.builder.breakMin=t.value;
+  }
+});
+
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape') return;
+  if(ui.confirmBox){ui.confirmBox=null; renderModal();}
+  else if(ui.backupOpen){ui.backupOpen=false; renderModal();}
+  else if(ui.dup){ui.dup=null; render();}
+  else if(ui.dayOpen){closeDay();}
+});
+
+/* ================= 啟動 ================= */
+render();
+if(recoveredFromBackup){ save(); toast('主資料讀唔到，已由自動備份還原'); }
+
+/* PWA：加到主畫面／離線用（要經 http(s) 提供先會啟用） */
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
+  try{navigator.serviceWorker.register('sw.js').catch(function(){});}catch(e){}
+}
+
+/* 供測試用 */
+window.__cal={parseRoster,parseRosterLine,expandDates,normTime,computeHours,calcIncome,state,ui,render,parseWeekdayRoster,isWeekdayRoster,parseNoteStart,addMinutesTo,exportBackup,importBackupText,importBackupFile,addJob,deleteJob,lastBackupAt,monthlyIncomeSeries,incomeChartHTML,syncEntryForm,getState:function(){return state;}};
+})();
+</script>
+</body>
+</html>
